@@ -20,14 +20,24 @@ data class HabitStats(
 private const val STRENGTH_WINDOW = 90L
 private const val HALF_LIFE_DAYS = 12.0
 
-/** Dia que entra nas contas de força e taxa. */
-private fun HabitHistory.counts(day: LocalDate): Boolean =
-    !day.isBefore(startedAt) && !day.isAfter(today) && !isNeutral(day) &&
-        (habit.kind == HabitKind.NEGATIVE || (isScheduled(day) && !isCoveredOn(day)))
+/**
+ * Dia que entra nas contas de força e taxa.
+ * - Hoje sem registro e ainda não cumprido fica de fora (como na sequência).
+ * - Em "X vezes por período", os dias do período atual ainda não cumprido ficam de fora.
+ * - Dia devido coberto (feito adiantado ou período cumprido) conta como cumprido.
+ */
+private fun HabitHistory.counts(day: LocalDate): Boolean {
+    if (day.isBefore(startedAt) || day.isAfter(today) || isNeutral(day)) return false
+    if (habit.kind == HabitKind.NEGATIVE) return true
+    if (day == today && entryOn(day) == null && !satisfiedOn(day)) return false
+    if (periodTimes() != null) return satisfiedOn(day) || periodOf(day) != periodOf(today)
+    return countsAsDue(day)
+}
 
 /** Quanto o dia valeu, de 0 a 1. */
 private fun HabitHistory.dayValue(day: LocalDate): Double {
     if (habit.kind == HabitKind.NEGATIVE) return if (isCompletedOn(day)) 1.0 else 0.0
+    if (isCoveredOn(day)) return 1.0
     val entry = entryOn(day) ?: return 0.0
     habit.checklist?.let { return minOf(entry.steps.count { id -> it.steps.any { s -> s.id == id } }.toDouble() / it.needed, 1.0) }
     if (habit.goal.mode == GoalMode.AT_MOST) return if (habit.isDoneEntry(entry)) 1.0 else 0.0
@@ -56,8 +66,10 @@ fun HabitHistory.totals(from: LocalDate, to: LocalDate): Totals {
     var amount = BigDecimal.ZERO
     var day = from
     while (!day.isAfter(to)) {
-        if (counts(day)) due++
-        if (isCompletedOn(day)) doneCount++
+        if (counts(day)) {
+            due++
+            if (satisfiedOn(day)) doneCount++
+        }
         if (habit.kind == HabitKind.QUANTITATIVE && !day.isAfter(today)) {
             entryOn(day)?.let { amount = amount.add(it.value) }
         }

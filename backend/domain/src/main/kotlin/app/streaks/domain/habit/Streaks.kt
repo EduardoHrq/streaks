@@ -14,8 +14,17 @@ fun HabitHistory.currentStreak(): Int = when {
 fun HabitHistory.longestStreak(): Int = when {
     habit.kind == HabitKind.NEGATIVE -> bestRun { isCompletedOn(it) }
     periodTimes() != null -> bestPeriodRun()
-    else -> bestRun(skip = { !isScheduled(it) }) { isCompletedOn(it) || isCoveredOn(it) }
+    else -> bestRun(skip = { !countsAsDue(it) }) { satisfiedOn(it) }
 }
+
+internal fun HabitHistory.satisfiedOn(day: LocalDate): Boolean = isCompletedOn(day) || isCoveredOn(day)
+
+/**
+ * Dia que vale como "devido" para sequência e estatísticas: o agendado, ou, em "a partir da última vez",
+ * qualquer dia feito (fazer antes do prazo também conta).
+ */
+internal fun HabitHistory.countsAsDue(day: LocalDate): Boolean =
+    isScheduled(day) || ((habit.schedule as? Schedule.EveryN)?.fromLastDone == true && isCompletedOn(day))
 
 private fun HabitHistory.floor(): LocalDate = maxOf(startedAt, today.minusDays(MAX_DAYS))
 
@@ -35,9 +44,9 @@ private fun HabitHistory.dueRunBack(): Int {
     var streak = 0
     var day = today
     while (!day.isBefore(floor())) {
-        if (!isNeutral(day) && isScheduled(day)) {
+        if (!isNeutral(day) && countsAsDue(day)) {
             when {
-                isCompletedOn(day) || isCoveredOn(day) -> streak++
+                satisfiedOn(day) -> streak++
                 day == today -> Unit
                 else -> break
             }

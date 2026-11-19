@@ -5,6 +5,7 @@ import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Goal
+import app.streaks.domain.habit.targetOn
 import app.streaks.domain.user.User
 import java.time.Clock
 import java.util.UUID
@@ -34,7 +35,10 @@ class UpdateHabit(private val habits: HabitRepository, private val clock: Clock)
     operator fun invoke(user: User, id: HabitId, version: Long, cmd: HabitCommand): Habit {
         val current = habits.require(user, id)
         val negative = cmd.kind == HabitKind.NEGATIVE
-        val goal = if (negative) Goal.SINGLE else cmd.goal
+        val today = user.today(clock)
+        // Compara com a meta vigente hoje (não com goal.target), para que uma passagem por NEGATIVE,
+        // que zera a meta para SINGLE, não deixe o histórico apontando para a meta antiga.
+        val currentTarget = current.targetOn(today)
         var next = current.copy(
             name = cmd.name.trim(),
             icon = cmd.icon,
@@ -42,12 +46,12 @@ class UpdateHabit(private val habits: HabitRepository, private val clock: Clock)
             category = cmd.category.trim(),
             kind = cmd.kind,
             schedule = cmd.schedule,
-            goal = if (negative) Goal.SINGLE else goal.copy(target = current.goal.target),
+            goal = if (negative) Goal.SINGLE else cmd.goal.copy(target = currentTarget),
             checklist = cmd.checklist(current.checklist),
             version = version,
         )
-        if (!negative && goal.target.compareTo(current.goal.target) != 0) {
-            next = next.changeTarget(goal.target, user.today(clock))
+        if (!negative && cmd.goal.target.compareTo(currentTarget) != 0) {
+            next = next.changeTarget(cmd.goal.target, today)
         }
         return habits.update(next)
     }

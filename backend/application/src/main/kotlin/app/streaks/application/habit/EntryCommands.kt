@@ -7,6 +7,7 @@ import app.streaks.domain.habit.DomainError
 import app.streaks.domain.habit.Entry
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.SubstepId
+import app.streaks.domain.habit.isStorableAmount
 import app.streaks.domain.user.User
 import java.math.BigDecimal
 import java.time.Clock
@@ -16,7 +17,9 @@ class SetEntry(private val habits: HabitRepository, private val entries: EntryRe
     operator fun invoke(user: User, id: HabitId, day: LocalDate, value: BigDecimal, steps: Set<SubstepId>): DayView {
         val habit = habits.require(user, id)
         requireNotFuture(day, user, clock)
-        if (value.signum() < 0) throw DomainError.Invalid("value", "must be >= 0")
+        if (value.signum() < 0 || !value.isStorableAmount()) {
+            throw DomainError.Invalid("value", "must be >= 0, at most 3 decimal places and below 1,000,000,000")
+        }
         val known = habit.checklist?.steps?.map { it.id }?.toSet().orEmpty()
         if (!known.containsAll(steps)) throw DomainError.Invalid("steps", "unknown step")
         if (value.signum() == 0 && steps.isEmpty()) {
@@ -40,10 +43,15 @@ class IncrementEntry(
         if (idempotencyKey.isBlank() || idempotencyKey.length > 100) {
             throw DomainError.Invalid("idempotencyKey", "must be 1..100 chars")
         }
-        return idempotency.once(user.id, idempotencyKey, DayView::class.java) {
-            entries.increment(habit.id, day, habit.goal.increment)
-            entries.dayView(habit, day, user, clock)
-        }
+        return idempotency.once(
+            user.id,
+            idempotencyKey,
+            action = {
+                entries.increment(habit.id, day, habit.goal.increment)
+                entries.dayView(habit, day, user, clock)
+            },
+            replay = { entries.dayView(habit, day, user, clock) },
+        )
     }
 }
 

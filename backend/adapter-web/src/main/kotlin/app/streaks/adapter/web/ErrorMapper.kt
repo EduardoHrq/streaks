@@ -3,6 +3,7 @@ package app.streaks.adapter.web
 import app.streaks.domain.habit.DomainError
 import com.fasterxml.jackson.core.JsonParseException
 import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.exc.MismatchedInputException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
@@ -19,8 +20,9 @@ class ErrorMapper {
         DomainError.Unauthorized -> error(401, "unauthorized", "invalid credentials")
     }
 
+    /** Só erros de LEITURA do corpo viram 422; falha ao serializar a resposta é erro do servidor (500). */
     @ServerExceptionMapper
-    fun malformed(e: JsonProcessingException): Response = error(422, "invalid", e.originalMessage ?: "malformed JSON")
+    fun mismatched(e: MismatchedInputException): Response = error(422, "invalid", e.originalMessage ?: "invalid JSON body")
 
     @ServerExceptionMapper
     fun unparsable(e: JsonParseException): Response = error(422, "invalid", e.originalMessage ?: "malformed JSON")
@@ -28,8 +30,9 @@ class ErrorMapper {
     /** O Quarkus embrulha erros de leitura do corpo num 400; viram 422 como os demais erros de validação. */
     @ServerExceptionMapper
     fun web(e: WebApplicationException): Response {
-        val cause = generateSequence(e.cause) { it.cause }.firstOrNull { it is JsonProcessingException }
-        return if (cause != null) error(422, "invalid", (cause as JsonProcessingException).originalMessage ?: "malformed JSON")
+        val cause = generateSequence(e.cause) { it.cause }
+            .firstOrNull { it is JsonParseException || it is MismatchedInputException } as JsonProcessingException?
+        return if (cause != null) error(422, "invalid", cause.originalMessage ?: "malformed JSON")
         else e.response
     }
 

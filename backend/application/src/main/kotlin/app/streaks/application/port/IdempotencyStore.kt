@@ -3,6 +3,10 @@ package app.streaks.application.port
 import app.streaks.domain.habit.UserId
 
 interface IdempotencyStore {
-    /** Executa [action] uma única vez por ([user], [key]); repetições devolvem a resposta salva. */
-    fun <T : Any> once(user: UserId, key: String, type: Class<T>, action: () -> T): T
+    /**
+     * Na primeira vez que ([user], [key]) aparece, executa [action]; nas repetições executa [replay],
+     * que só lê o estado atual. Registrar a chave e executar a ação são atômicos: se a ação falhar,
+     * a chave não fica registrada. Nada é serializado, então funciona igual na JVM e na imagem nativa.
+     */
+    fun <T> once(user: UserId, key: String, action: () -> T, replay: () -> T): T
 }

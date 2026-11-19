@@ -60,6 +60,16 @@ class StreaksTest {
     }
 
     @Test
+    fun `a partir da ultima vez feito mais vezes que o necessario`() {
+        val s = Schedule.EveryN(3, ScheduleUnit.DAYS, d("2026-11-01"), fromLastDone = true)
+        val days = generateSequence(d("2026-11-01")) { it.plusDays(2) }.takeWhile { !it.isAfter(TODAY) }.map { it.toString() }.toList()
+        val h = history(habit(schedule = s), done(*days.toTypedArray()))
+        assertEquals(10, h.currentStreak())
+        assertEquals(10, h.longestStreak())
+        assertEquals(100, h.strength())
+    }
+
+    @Test
     fun `sem registros`() {
         val h = history(habit())
         assertEquals(0, h.currentStreak())

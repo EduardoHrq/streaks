@@ -73,6 +73,13 @@ class HabitApiTest {
     }
 
     @Test
+    fun `campo obrigatorio ausente da 422`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body("""{"name":"Sem tipo","schedule":{"type":"DAILY"}}""").post("/api/habits")
+            .then().statusCode(422).body("error", equalTo("invalid"))
+    }
+
+    @Test
     fun `reordenar e excluir`() {
         val cookie = loginCookie(newUser(users, hasher))
         val a = createHabit(cookie, WATER.replace("Água", "A"))

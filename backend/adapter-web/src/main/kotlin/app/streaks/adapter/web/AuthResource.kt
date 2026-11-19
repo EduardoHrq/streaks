@@ -26,11 +26,13 @@ class AuthResource(
     @Path("/logout")
     fun logout(): Response = Response.noContent().cookie(cookie("", 0)).build()
 
-    private fun cookie(value: String, maxAge: Int): NewCookie = NewCookie.Builder(COOKIE)
-        .value(value).path("/").httpOnly(true).secure(secure).sameSite(NewCookie.SameSite.LAX).maxAge(maxAge).build()
+    private fun cookie(value: String, maxAge: Int): NewCookie = tokenCookie(value, maxAge, secure)
 
     companion object {
         const val COOKIE = "streaks_token"
         const val MAX_AGE = 12 * 60 * 60
+
+        fun tokenCookie(value: String, maxAge: Int, secure: Boolean): NewCookie = NewCookie.Builder(COOKIE)
+            .value(value).path("/").httpOnly(true).secure(secure).sameSite(NewCookie.SameSite.LAX).maxAge(maxAge).build()
     }
 }

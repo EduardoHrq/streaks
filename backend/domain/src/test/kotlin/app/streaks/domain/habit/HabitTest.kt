@@ -44,6 +44,14 @@ class HabitTest {
     }
 
     @Test
+    fun `valores com mais de 3 casas ou grandes demais sao invalidos`() {
+        invalid("goal") { quantity("0.0004") }
+        invalid("goal") { quantity("8", increment = "0.0001") }
+        invalid("goal") { quantity("1000000000") }
+        assertEquals(n("0.125"), quantity("0.125").target)
+    }
+
+    @Test
     fun `NEGATIVE ignora a meta recebida`() {
         val h = habit(kind = HabitKind.NEGATIVE, goal = quantity("8"))
         assertEquals(Goal.SINGLE, h.goal)

@@ -46,6 +46,13 @@ class EntryUseCasesTest {
     }
 
     @Test
+    fun `valor com mais de 3 casas e recusado`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
+        val error = assertFailsWith<DomainError.Invalid> { u.setEntry(me, h.id, d("2026-11-19"), n("0.0004"), emptySet()) }
+        assertEquals("value", error.field)
+    }
+
+    @Test
     fun `incremento idempotente por chave`() {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
         u.increment(me, h.id, d("2026-11-19"), "k1")

@@ -56,10 +56,10 @@ class InMemoryUserRepository : UserRepository {
 }
 
 class InMemoryIdempotencyStore : IdempotencyStore {
-    private val saved = mutableMapOf<Pair<UserId, String>, Any>()
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : Any> once(user: UserId, key: String, type: Class<T>, action: () -> T): T =
-        saved.getOrPut(user to key) { action() } as T
+    private val seen = mutableSetOf<Pair<UserId, String>>()
+    @Synchronized
+    override fun <T> once(user: UserId, key: String, action: () -> T, replay: () -> T): T =
+        if ((user to key) in seen) replay() else action().also { seen += user to key }
 }
 
 class PlainPasswordHasher : PasswordHasher {

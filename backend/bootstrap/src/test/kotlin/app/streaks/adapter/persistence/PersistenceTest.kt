@@ -1,13 +1,10 @@
 package app.streaks.adapter.persistence
 
-import app.streaks.application.habit.DayView
 import app.streaks.application.port.EntryRepository
 import app.streaks.application.port.HabitRepository
 import app.streaks.application.port.IdempotencyStore
 import app.streaks.application.port.UserRepository
 import app.streaks.domain.habit.Checklist
-import app.streaks.domain.habit.DayCell
-import app.streaks.domain.habit.DayState
 import app.streaks.domain.habit.DomainError
 import app.streaks.domain.habit.Entry
 import app.streaks.domain.habit.Goal
@@ -15,7 +12,6 @@ import app.streaks.domain.habit.GoalMode
 import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.HabitKind
-import app.streaks.domain.habit.Progress
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.ScheduleUnit
 import app.streaks.domain.habit.Substep
@@ -122,14 +118,40 @@ class PersistenceTest {
     }
 
     @Test
-    fun `idempotencia executa uma vez e devolve a resposta salva`() {
+    fun `idempotencia executa a acao uma vez e depois so repete a leitura`() {
         val user = newUser()
-        val calls = AtomicInteger()
-        val view = DayView(HabitId(UUID.randomUUID()), DayCell(d("2026-11-19"), DayState.PARTIAL, Progress(0, 0.5), BigDecimal("4")), 3)
-        val first = idempotency.once(user.id, "k1", DayView::class.java) { calls.incrementAndGet(); view }
-        val second = idempotency.once(user.id, "k1", DayView::class.java) { calls.incrementAndGet(); view }
-        assertEquals(1, calls.get())
-        assertEquals(first, second)
+        val actions = AtomicInteger()
+        val replays = AtomicInteger()
+        repeat(2) { idempotency.once(user.id, "k1", action = { actions.incrementAndGet() }, replay = { replays.incrementAndGet() }) }
+        assertEquals(1, actions.get())
+        assertEquals(1, replays.get())
+    }
+
+    @Test
+    fun `mesma chave em paralelo soma uma vez so`() {
+        val user = newUser()
+        val h = newHabit(user, kind = HabitKind.QUANTITATIVE, goal = Goal(BigDecimal("8"), "", BigDecimal.ONE, GoalMode.REACH))
+            .also { habits.insert(it) }
+        val pool = Executors.newFixedThreadPool(8)
+        repeat(10) {
+            pool.submit {
+                idempotency.once(user.id, "same",
+                    action = { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE) },
+                    replay = { entries.list(h.id).single() })
+            }
+        }
+        pool.shutdown()
+        assertTrue(pool.awaitTermination(30, TimeUnit.SECONDS))
+        assertEquals(0, BigDecimal.ONE.compareTo(entries.list(h.id).single().value))
+    }
+
+    @Test
+    fun `falha na acao nao registra a chave`() {
+        val user = newUser()
+        assertFailsWith<IllegalStateException> {
+            idempotency.once(user.id, "boom", action = { error("falhou") }, replay = { 0 })
+        }
+        assertEquals(7, idempotency.once(user.id, "boom", action = { 7 }, replay = { 0 }))
     }
 
     @Test

@@ -5,6 +5,7 @@ import app.streaks.domain.habit.DomainError
 import app.streaks.domain.habit.GoalChange
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
+import app.streaks.domain.habit.targetOn
 import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +56,16 @@ class HabitUseCasesTest {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
         val edited = u.update(me, h.id, h.version, command(kind = HabitKind.NEGATIVE, goal = quantity("8")))
         assertEquals(app.streaks.domain.habit.Goal.SINGLE, edited.goal)
+    }
+
+    @Test
+    fun `ida e volta por evitar mantem a meta coerente`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
+        var cur = u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("10")))
+        cur = u.update(me, h.id, cur.version, command(kind = HabitKind.NEGATIVE))
+        cur = u.update(me, h.id, cur.version, command(kind = HabitKind.POSITIVE))
+        assertEquals(0, cur.goal.target.compareTo(cur.targetOn(d("2026-11-19"))))
+        assertEquals(DayState.DONE, u.setEntry(me, h.id, d("2026-11-19"), n("1"), emptySet()).cell.state)
     }
 
     @Test

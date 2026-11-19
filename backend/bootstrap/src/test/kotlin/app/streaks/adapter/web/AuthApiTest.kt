@@ -48,6 +48,19 @@ class AuthApiTest {
     }
 
     @Test
+    fun `token na segunda metade da vida e renovado`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val id: String = asUser(cookie).get("/api/me").then().extract().path("id")
+        val now = java.time.Instant.now()
+        val old = io.smallrye.jwt.build.Jwt.issuer("streaks").subject(id)
+            .issuedAt(now.minusSeconds(7 * 3600)).expiresAt(now.plusSeconds(5 * 3600)).sign()
+        asUser(old).get("/api/me").then().statusCode(200)
+            .header("Set-Cookie", containsString("streaks_token="))
+        val fresh = asUser(cookie).get("/api/me").then().statusCode(200).extract().header("Set-Cookie")
+        kotlin.test.assertNull(fresh)
+    }
+
+    @Test
     fun `configuracoes do usuario`() {
         val cookie = loginCookie(newUser(users, hasher))
         asUser(cookie).body("""{"weekStart":"SUNDAY"}""").patch("/api/me/settings")

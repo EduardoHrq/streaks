@@ -2,6 +2,7 @@ package app.streaks.domain.habit
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class StatsTest {
     private fun everyDay(from: java.time.LocalDate) =
@@ -45,6 +46,42 @@ class StatsTest {
     }
 
     @Test
+    fun `cada N feito adiantado conta como cumprido`() {
+        val s = Schedule.EveryN(3, ScheduleUnit.DAYS, d("2026-10-01"))
+        val early = generateSequence(d("2026-10-03")) { it.plusDays(3) }.takeWhile { !it.isAfter(TODAY) }
+            .map { Entry(it, n("1")) }.toList()
+        val h = history(habit(schedule = s, createdOn = d("2026-10-01")), early)
+        assertTrue(h.strength() >= 95, "strength ${h.strength()}")
+        val last30 = h.totals(TODAY.minusDays(29), TODAY)
+        assertEquals(last30.dueDays, last30.doneDays)
+        assertEquals(1.0, last30.rate)
+    }
+
+    @Test
+    fun `taxa nunca passa de 100 por cento`() {
+        val h = history(habit(schedule = Schedule.Weekdays(setOf(java.time.DayOfWeek.MONDAY)), createdOn = d("2026-10-21")),
+            everyDay(d("2026-10-21")))
+        val last30 = h.totals(TODAY.minusDays(29), TODAY)
+        assertEquals(last30.dueDays, last30.doneDays)
+        assertEquals(1.0, last30.rate)
+    }
+
+    @Test
+    fun `hoje pendente nao derruba a forca`() {
+        val created = TODAY.minusDays(120)
+        assertEquals(100, history(habit(createdOn = created), everyDay(created).dropLast(1)).strength())
+    }
+
+    @Test
+    fun `semana em andamento nao derruba a forca`() {
+        val mondays = generateSequence(d("2026-10-05")) { it.plusWeeks(1) }.takeWhile { !it.isAfter(TODAY) }.toList()
+        val entries = mondays.flatMap { listOf(Entry(it, n("1")), Entry(it.plusDays(1), n("1"))) }
+            .filter { !it.day.isAfter(d("2026-11-16")) }
+        val h = history(habit(schedule = Schedule.TimesPerWeek(2), createdOn = d("2026-10-05")), entries)
+        assertEquals(100, h.strength())
+    }
+
+    @Test
     fun `totais no intervalo`() {
         val h = history(
             habit(createdOn = d("2026-11-01")),
@@ -52,9 +89,9 @@ class StatsTest {
         )
         val totals = h.totals(d("2026-11-10"), d("2026-11-19"))
         assertEquals(5, totals.doneDays)
-        assertEquals(10, totals.dueDays)
+        assertEquals(9, totals.dueDays) // hoje (19) ainda sem registro fica de fora
         assertEquals(0, totals.amount.signum())
-        assertEquals(0.5, totals.rate)
+        assertEquals(5.0 / 9, totals.rate)
     }
 
     @Test
