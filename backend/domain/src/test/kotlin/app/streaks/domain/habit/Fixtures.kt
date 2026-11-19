@@ -37,3 +37,8 @@ fun quantity(target: String, mode: GoalMode = GoalMode.REACH, increment: String 
 
 fun checklist(size: Int, required: Int? = null) =
     Checklist((1..size).map { Substep(SubstepId("s$it"), "Etapa $it") }, required)
+
+fun done(vararg days: String): List<Entry> = days.map { Entry(d(it), java.math.BigDecimal.ONE) }
+
+fun history(habit: Habit, entries: List<Entry> = emptyList(), today: LocalDate = TODAY) =
+    HabitHistory(habit, entries, java.time.DayOfWeek.MONDAY, today)
