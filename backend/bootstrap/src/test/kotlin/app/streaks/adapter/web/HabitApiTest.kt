@@ -1,0 +1,98 @@
+package app.streaks.adapter.web
+
+import app.streaks.application.port.PasswordHasher
+import app.streaks.application.port.UserRepository
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasSize
+import kotlin.test.Test
+
+@QuarkusTest
+class HabitApiTest {
+    @Inject lateinit var users: UserRepository
+    @Inject lateinit var hasher: PasswordHasher
+
+    @Test
+    fun `criar devolve o habito`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body(WATER).post("/api/habits").then().statusCode(201)
+            .body("name", equalTo("Água"))
+            .body("kind", equalTo("QUANTITATIVE"))
+            .body("schedule.type", equalTo("DAILY"))
+            .body("goal.target", equalTo(2000))
+            .body("version", equalTo(0))
+            .body("archived", equalTo(false))
+    }
+
+    @Test
+    fun `todas as agendas e checklist`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val body = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE",
+          "schedule":{"type":"EVERY_N","every":2,"unit":"WEEKS","start":"2026-11-02"},
+          "goal":{"target":1,"unit":"","increment":1,"mode":"REACH"},
+          "checklist":{"steps":[{"title":"Alongar"},{"title":"Correr"}],"required":1}}"""
+        val id = createHabit(cookie, body)
+        asUser(cookie).get("/api/habits/$id").then().statusCode(200)
+            .body("schedule.every", equalTo(2))
+            .body("schedule.unit", equalTo("WEEKS"))
+            .body("checklist.steps", hasSize<Any>(2))
+            .body("checklist.required", equalTo(1))
+        asUser(cookie).body("""{"name":"S","icon":"x","color":"#000","category":"","kind":"POSITIVE",
+          "schedule":{"type":"WEEKDAYS","weekdays":["MONDAY","FRIDAY"]},
+          "goal":{"target":1,"unit":"","increment":1,"mode":"REACH"}}""").post("/api/habits").then().statusCode(201)
+            .body("schedule.weekdays", hasSize<Any>(2))
+    }
+
+    @Test
+    fun `versao velha da 409`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val id = createHabit(cookie)
+        val patch = WATER.replace("\"name\":\"Água\"", "\"name\":\"Água 2\",\"version\":0")
+        asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(200).body("version", equalTo(1))
+        asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(409).body("error", equalTo("conflict"))
+    }
+
+    @Test
+    fun `content type errado da 415`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).contentType("text/plain").body(WATER).post("/api/habits").then().statusCode(415)
+    }
+
+    @Test
+    fun `nome vazio da 422 com campo`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body(WATER.replace("\"Água\"", "\"\"")).post("/api/habits")
+            .then().statusCode(422).body("error", equalTo("invalid")).body("field", equalTo("name"))
+    }
+
+    @Test
+    fun `json malformado da 422`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body("""{"name":""").post("/api/habits").then().statusCode(422)
+    }
+
+    @Test
+    fun `reordenar e excluir`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val a = createHabit(cookie, WATER.replace("Água", "A"))
+        val b = createHabit(cookie, WATER.replace("Água", "B"))
+        asUser(cookie).body("""{"ids":["$b","$a"]}""").put("/api/habits/order").then().statusCode(204)
+        asUser(cookie).get("/api/habits").then().statusCode(200).body("name", equalTo(listOf("B", "A")))
+        asUser(cookie).delete("/api/habits/$a").then().statusCode(204)
+        asUser(cookie).get("/api/habits").then().body("name", equalTo(listOf("B")))
+    }
+
+    @Test
+    fun `habito de outro usuario responde 404`() {
+        val mine = loginCookie(newUser(users, hasher))
+        val theirs = loginCookie(newUser(users, hasher))
+        val id = createHabit(mine)
+        asUser(theirs).get("/api/habits/$id").then().statusCode(404).body("error", equalTo("not_found"))
+        asUser(theirs).body(WATER.replace("\"name\":\"Água\"", "\"name\":\"X\",\"version\":0"))
+            .patch("/api/habits/$id").then().statusCode(404)
+        asUser(theirs).body("""{"value":1,"steps":[]}""").put("/api/habits/$id/entries/${todaySp()}")
+            .then().statusCode(404)
+        asUser(theirs).delete("/api/habits/$id").then().statusCode(404)
+    }
+}

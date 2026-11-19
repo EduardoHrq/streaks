@@ -1,0 +1,50 @@
+package app.streaks.bootstrap
+
+import app.streaks.application.habit.CreateHabit
+import app.streaks.application.habit.DeleteEntry
+import app.streaks.application.habit.DeleteHabit
+import app.streaks.application.habit.GetHabitHistory
+import app.streaks.application.habit.GetHabitStats
+import app.streaks.application.habit.GetToday
+import app.streaks.application.habit.IncrementEntry
+import app.streaks.application.habit.ListHabits
+import app.streaks.application.habit.ReorderHabits
+import app.streaks.application.habit.SetEntry
+import app.streaks.application.habit.UpdateHabit
+import app.streaks.application.port.EntryRepository
+import app.streaks.application.port.HabitRepository
+import app.streaks.application.port.IdempotencyStore
+import app.streaks.application.port.PasswordHasher
+import app.streaks.application.port.TokenIssuer
+import app.streaks.application.port.UserRepository
+import app.streaks.application.user.EnsureInitialUser
+import app.streaks.application.user.GetMe
+import app.streaks.application.user.Login
+import app.streaks.application.user.UpdateSettings
+import jakarta.enterprise.inject.Produces
+import jakarta.inject.Singleton
+import java.time.Clock
+
+/** Liga os casos de uso (Kotlin puro) às implementações das portas. */
+@Singleton
+class UseCaseProducers {
+    @Produces @Singleton fun clock(): Clock = Clock.systemUTC()
+
+    @Produces @Singleton fun createHabit(h: HabitRepository, c: Clock) = CreateHabit(h, c)
+    @Produces @Singleton fun updateHabit(h: HabitRepository, c: Clock) = UpdateHabit(h, c)
+    @Produces @Singleton fun deleteHabit(h: HabitRepository) = DeleteHabit(h)
+    @Produces @Singleton fun reorderHabits(h: HabitRepository) = ReorderHabits(h)
+    @Produces @Singleton fun listHabits(h: HabitRepository) = ListHabits(h)
+    @Produces @Singleton fun setEntry(h: HabitRepository, e: EntryRepository, c: Clock) = SetEntry(h, e, c)
+    @Produces @Singleton fun incrementEntry(h: HabitRepository, e: EntryRepository, i: IdempotencyStore, c: Clock) =
+        IncrementEntry(h, e, i, c)
+    @Produces @Singleton fun deleteEntry(h: HabitRepository, e: EntryRepository, c: Clock) = DeleteEntry(h, e, c)
+    @Produces @Singleton fun getToday(h: HabitRepository, e: EntryRepository, c: Clock) = GetToday(h, e, c)
+    @Produces @Singleton fun getHabitHistory(h: HabitRepository, e: EntryRepository, c: Clock) = GetHabitHistory(h, e, c)
+    @Produces @Singleton fun getHabitStats(h: HabitRepository, e: EntryRepository, c: Clock) = GetHabitStats(h, e, c)
+
+    @Produces @Singleton fun login(u: UserRepository, p: PasswordHasher, t: TokenIssuer) = Login(u, p, t)
+    @Produces @Singleton fun getMe(u: UserRepository) = GetMe(u)
+    @Produces @Singleton fun updateSettings(u: UserRepository) = UpdateSettings(u)
+    @Produces @Singleton fun ensureInitialUser(u: UserRepository, p: PasswordHasher) = EnsureInitialUser(u, p)
+}
