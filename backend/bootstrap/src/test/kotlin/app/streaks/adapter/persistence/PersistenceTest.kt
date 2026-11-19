@@ -1,0 +1,154 @@
+package app.streaks.adapter.persistence
+
+import app.streaks.application.habit.DayView
+import app.streaks.application.port.EntryRepository
+import app.streaks.application.port.HabitRepository
+import app.streaks.application.port.IdempotencyStore
+import app.streaks.application.port.UserRepository
+import app.streaks.domain.habit.Checklist
+import app.streaks.domain.habit.DayCell
+import app.streaks.domain.habit.DayState
+import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.Entry
+import app.streaks.domain.habit.Goal
+import app.streaks.domain.habit.GoalMode
+import app.streaks.domain.habit.Habit
+import app.streaks.domain.habit.HabitId
+import app.streaks.domain.habit.HabitKind
+import app.streaks.domain.habit.Progress
+import app.streaks.domain.habit.Schedule
+import app.streaks.domain.habit.ScheduleUnit
+import app.streaks.domain.habit.Substep
+import app.streaks.domain.habit.SubstepId
+import app.streaks.domain.habit.UserId
+import app.streaks.domain.user.User
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import java.math.BigDecimal
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@QuarkusTest
+class PersistenceTest {
+    @Inject lateinit var users: UserRepository
+    @Inject lateinit var habits: HabitRepository
+    @Inject lateinit var entries: EntryRepository
+    @Inject lateinit var idempotency: IdempotencyStore
+
+    private fun d(iso: String) = LocalDate.parse(iso)
+
+    private fun newUser(): User = User(
+        UserId(UUID.randomUUID()), "u-${UUID.randomUUID()}@streaks.local", "hash",
+        ZoneId.of("America/Sao_Paulo"), DayOfWeek.MONDAY,
+    ).also { users.insert(it) }
+
+    private fun newHabit(user: User, schedule: Schedule = Schedule.Daily, kind: HabitKind = HabitKind.POSITIVE,
+                         goal: Goal = Goal.SINGLE, checklist: Checklist? = null) =
+        Habit.create(HabitId(UUID.randomUUID()), user.id, "Hábito", "drop", "#fff", "saúde", kind, schedule,
+            goal, checklist, 0, d("2026-11-01"))
+
+    @Test
+    fun `ida e volta com cada agenda, checklist e historico de meta`() {
+        val user = newUser()
+        val schedules = listOf(
+            Schedule.Daily,
+            Schedule.TimesPerWeek(3),
+            Schedule.TimesPerMonth(10),
+            Schedule.Weekdays(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
+            Schedule.EveryN(2, ScheduleUnit.MONTHS, d("2026-11-02"), fromLastDone = true, monthWeekday = true),
+        )
+        schedules.forEach { s ->
+            val h = newHabit(user, s, checklist = Checklist(listOf(Substep(SubstepId("a"), "A"), Substep(SubstepId("b"), "B")), 1))
+            habits.insert(h)
+            assertEquals(h, habits.find(user.id, h.id))
+        }
+        val q = newHabit(user, kind = HabitKind.QUANTITATIVE, goal = Goal(BigDecimal("8"), "copos", BigDecimal("0.5"), GoalMode.AT_MOST))
+            .changeTarget(BigDecimal("10"), d("2026-11-10"))
+        habits.insert(q)
+        assertEquals(q, habits.find(user.id, q.id))
+    }
+
+    @Test
+    fun `update com versao errada da conflito`() {
+        val user = newUser()
+        val h = newHabit(user).also { habits.insert(it) }
+        val saved = habits.update(h.copy(name = "Novo"))
+        assertEquals(1, saved.version)
+        assertEquals("Novo", habits.find(user.id, h.id)!!.name)
+        assertFailsWith<DomainError.Conflict> { habits.update(h.copy(name = "Velho")) }
+    }
+
+    @Test
+    fun `reordenar e listar`() {
+        val user = newUser()
+        val a = newHabit(user).also { habits.insert(it) }
+        val b = newHabit(user).copy(sortOrder = 1).also { habits.insert(it) }
+        habits.reorder(user.id, listOf(b.id, a.id))
+        assertEquals(listOf(b.id, a.id), habits.list(user.id).map { it.id })
+    }
+
+    @Test
+    fun `incremento atomico em paralelo`() {
+        val user = newUser()
+        val h = newHabit(user, kind = HabitKind.QUANTITATIVE, goal = Goal(BigDecimal("8"), "", BigDecimal.ONE, GoalMode.REACH))
+            .also { habits.insert(it) }
+        val pool = Executors.newFixedThreadPool(8)
+        repeat(20) { pool.submit { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE) } }
+        pool.shutdown()
+        assertTrue(pool.awaitTermination(30, TimeUnit.SECONDS))
+        assertEquals(0, BigDecimal("20").compareTo(entries.list(h.id).single().value))
+    }
+
+    @Test
+    fun `registros com etapas e filtros de data`() {
+        val user = newUser()
+        val h = newHabit(user).also { habits.insert(it) }
+        entries.put(h.id, Entry(d("2026-11-18"), BigDecimal("1"), setOf(SubstepId("a"))))
+        entries.put(h.id, Entry(d("2026-11-19"), BigDecimal("0.5")))
+        assertEquals(listOf(Entry(d("2026-11-18"), BigDecimal("1"), setOf(SubstepId("a")))), entries.list(h.id, to = d("2026-11-18")))
+        assertEquals(2, entries.listForHabits(listOf(h.id))[h.id]!!.size)
+        assertTrue(entries.delete(h.id, d("2026-11-19")))
+        assertEquals(1, entries.list(h.id).size)
+    }
+
+    @Test
+    fun `idempotencia executa uma vez e devolve a resposta salva`() {
+        val user = newUser()
+        val calls = AtomicInteger()
+        val view = DayView(HabitId(UUID.randomUUID()), DayCell(d("2026-11-19"), DayState.PARTIAL, Progress(0, 0.5), BigDecimal("4")), 3)
+        val first = idempotency.once(user.id, "k1", DayView::class.java) { calls.incrementAndGet(); view }
+        val second = idempotency.once(user.id, "k1", DayView::class.java) { calls.incrementAndGet(); view }
+        assertEquals(1, calls.get())
+        assertEquals(first, second)
+    }
+
+    @Test
+    fun `isolamento por usuario e exclusao em cascata`() {
+        val user = newUser()
+        val h = newHabit(user).also { habits.insert(it) }
+        entries.put(h.id, Entry(d("2026-11-19"), BigDecimal.ONE))
+        assertNull(habits.find(newUser().id, h.id))
+        assertTrue(habits.delete(user.id, h.id))
+        assertTrue(entries.list(h.id).isEmpty())
+    }
+
+    @Test
+    fun `usuario por email`() {
+        val user = newUser()
+        assertEquals(user, users.findByEmail(user.email))
+        assertEquals(user, users.find(user.id))
+        users.update(user.copy(weekStart = DayOfWeek.SUNDAY))
+        assertEquals(DayOfWeek.SUNDAY, users.find(user.id)!!.weekStart)
+        assertTrue(users.count() >= 1)
+    }
+}

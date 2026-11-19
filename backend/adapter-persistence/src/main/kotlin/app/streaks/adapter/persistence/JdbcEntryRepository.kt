@@ -1,0 +1,64 @@
+package app.streaks.adapter.persistence
+
+import app.streaks.application.port.EntryRepository
+import app.streaks.domain.habit.Entry
+import app.streaks.domain.habit.HabitId
+import app.streaks.domain.habit.SubstepId
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.transaction.Transactional
+import org.eclipse.microprofile.faulttolerance.Retry
+import org.eclipse.microprofile.faulttolerance.Timeout
+import java.sql.SQLTransientException
+import java.math.BigDecimal
+import java.sql.ResultSet
+import java.time.LocalDate
+import javax.sql.DataSource
+
+@ApplicationScoped
+@Transactional
+@Timeout(2000)
+class JdbcEntryRepository(private val ds: DataSource) : EntryRepository {
+
+    @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
+    override fun list(habit: HabitId, from: LocalDate?, to: LocalDate?): List<Entry> = ds.query(
+        "SELECT * FROM entries WHERE habit_id = ? AND (?::date IS NULL OR day >= ?::date) " +
+            "AND (?::date IS NULL OR day <= ?::date) ORDER BY day",
+        habit.value, from, from, to, to, map = ::map,
+    )
+
+    @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
+    override fun listForHabits(habits: Collection<HabitId>): Map<HabitId, List<Entry>> {
+        if (habits.isEmpty()) return emptyMap()
+        val rows = ds.query(
+            "SELECT * FROM entries WHERE habit_id = ANY(?::uuid[]) ORDER BY day",
+            habits.map { it.value.toString() }.toTypedArray(),
+        ) { rs -> HabitId(rs.uuid("habit_id")) to map(rs) }
+        val grouped = rows.groupBy({ it.first }, { it.second })
+        return habits.associateWith { grouped[it].orEmpty() }
+    }
+
+    override fun put(habit: HabitId, entry: Entry) {
+        ds.update(
+            """INSERT INTO entries (habit_id, day, value, steps) VALUES (?, ?, ?, ?)
+               ON CONFLICT (habit_id, day) DO UPDATE SET value = EXCLUDED.value, steps = EXCLUDED.steps,
+               logged_at = now()""",
+            habit.value, entry.day, entry.value, entry.steps.map { it.value }.toTypedArray(),
+        )
+    }
+
+    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal): Entry = ds.query(
+        """INSERT INTO entries (habit_id, day, value) VALUES (?, ?, ?)
+           ON CONFLICT (habit_id, day) DO UPDATE SET value = entries.value + EXCLUDED.value, logged_at = now()
+           RETURNING *""",
+        habit.value, day, by, map = ::map,
+    ).single()
+
+    override fun delete(habit: HabitId, day: LocalDate): Boolean =
+        ds.update("DELETE FROM entries WHERE habit_id = ? AND day = ?", habit.value, day) > 0
+
+    private fun map(rs: ResultSet) = Entry(
+        day = rs.date("day"),
+        value = rs.getBigDecimal("value").normalized(),
+        steps = rs.textArray("steps").map { SubstepId(it) }.toSet(),
+    )
+}
