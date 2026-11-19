@@ -1,0 +1,12 @@
+# Imagem do backend a partir do executável nativo (linux/arm64 quando gerado no Mac M-series).
+# Gere o executável antes:
+#   ./mvnw -pl bootstrap -am package -DskipTests -Dquarkus.native.enabled=true -Dquarkus.package.jar.enabled=false
+# Depois, dentro de backend/:
+#   docker build -f bootstrap/src/main/docker/Dockerfile.native -t streaks-backend:dev bootstrap
+FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+WORKDIR /work/
+RUN chown 1001 /work && chmod "g+rwX" /work && chown 1001:root /work
+COPY --chown=1001:root --chmod=0755 target/*-runner /work/application
+EXPOSE 8080
+USER 1001
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]
