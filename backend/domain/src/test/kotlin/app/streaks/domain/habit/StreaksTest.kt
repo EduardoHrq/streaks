@@ -1,0 +1,68 @@
+package app.streaks.domain.habit
+
+import java.time.DayOfWeek.FRIDAY
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.WEDNESDAY
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class StreaksTest {
+    private fun range(from: String, to: String) =
+        generateSequence(d(from)) { it.plusDays(1) }.takeWhile { !it.isAfter(d(to)) }.map { it.toString() }.toList()
+
+    @Test
+    fun `diario - hoje pendente nao quebra`() {
+        assertEquals(4, history(habit(), done(*range("2026-11-15", "2026-11-18").toTypedArray())).currentStreak())
+        assertEquals(5, history(habit(), done(*range("2026-11-15", "2026-11-19").toTypedArray())).currentStreak())
+        assertEquals(0, history(habit(), done(*range("2026-11-15", "2026-11-17").toTypedArray())).currentStreak())
+    }
+
+    @Test
+    fun `diario - recorde`() {
+        val days = range("2026-11-01", "2026-11-05") + range("2026-11-15", "2026-11-18")
+        assertEquals(5, history(habit(), done(*days.toTypedArray())).longestStreak())
+    }
+
+    @Test
+    fun `dias da semana pulam os nao agendados`() {
+        val h = habit(schedule = Schedule.Weekdays(setOf(MONDAY, WEDNESDAY, FRIDAY)))
+        assertEquals(5, history(h, done("2026-11-09", "2026-11-11", "2026-11-13", "2026-11-16", "2026-11-18")).currentStreak())
+        assertEquals(3, history(h, done("2026-11-09", "2026-11-13", "2026-11-16", "2026-11-18")).currentStreak())
+    }
+
+    @Test
+    fun `vezes por semana conta semanas cumpridas`() {
+        val h = habit(schedule = Schedule.TimesPerWeek(2), createdOn = d("2026-10-01"))
+        val base = arrayOf("2026-11-02", "2026-11-04", "2026-11-09", "2026-11-10", "2026-11-16")
+        assertEquals(2, history(h, done(*base)).currentStreak())
+        assertEquals(3, history(h, done(*base, "2026-11-18")).currentStreak())
+        assertEquals(3, history(h, done(*base, "2026-11-18")).longestStreak())
+    }
+
+    @Test
+    fun `vezes por mes conta meses cumpridos`() {
+        val h = habit(schedule = Schedule.TimesPerMonth(3), createdOn = d("2026-09-01"))
+        val days = done("2026-10-01", "2026-10-10", "2026-10-20", "2026-11-01", "2026-11-02", "2026-11-03")
+        assertEquals(2, history(h, days).currentStreak())
+    }
+
+    @Test
+    fun `evitar conta dias limpos`() {
+        val h = history(habit(kind = HabitKind.NEGATIVE, createdOn = d("2026-11-10")), done("2026-11-14"))
+        assertEquals(5, h.currentStreak())
+        assertEquals(5, h.longestStreak())
+    }
+
+    @Test
+    fun `cada N dias`() {
+        val h = habit(schedule = Schedule.EveryN(3, ScheduleUnit.DAYS, d("2026-11-01")))
+        assertEquals(5, history(h, done("2026-11-04", "2026-11-07", "2026-11-10", "2026-11-13", "2026-11-16")).currentStreak())
+    }
+
+    @Test
+    fun `sem registros`() {
+        val h = history(habit())
+        assertEquals(0, h.currentStreak())
+        assertEquals(0, h.longestStreak())
+    }
+}

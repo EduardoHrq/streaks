@@ -65,9 +65,17 @@ class HabitHistory(
         periodTimes()?.let { return doneInPeriod(day) >= it }
         val s = habit.schedule as? Schedule.EveryN ?: return false
         if (s.fromLastDone || (s.unit == ScheduleUnit.DAYS && s.every <= 1)) return false
+        val span = when (s.unit) {
+            ScheduleUnit.DAYS -> s.every
+            ScheduleUnit.WEEKS -> 7 * s.every
+            ScheduleUnit.MONTHS -> 31 * s.every
+        }
+        val scheduledDay = isScheduled(day)
         var cursor = day.minusDays(1)
-        repeat(MAX_LOOKBACK) {
+        repeat(minOf(span - 1, MAX_LOOKBACK)) {
             if (cursor.isBefore(startedAt)) return false
+            // Num dia devido, o dia devido anterior encerra a busca: o feito dele não vale por este.
+            if (scheduledDay && isScheduled(cursor)) return false
             if (isCompletedOn(cursor)) return true
             if (isScheduled(cursor)) return false
             cursor = cursor.minusDays(1)

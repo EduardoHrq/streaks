@@ -69,6 +69,13 @@ class DayStateTest {
     }
 
     @Test
+    fun `feito no proprio dia devido nao cobre o dia devido seguinte`() {
+        val h = history(habit(schedule = Schedule.EveryN(3, ScheduleUnit.DAYS, d("2026-11-01"))), done("2026-11-16"))
+        assertEquals(COVERED, h.state("2026-11-17"))
+        assertEquals(TODAY_PENDING, h.state("2026-11-19"))
+    }
+
+    @Test
     fun `evitar`() {
         val h = history(habit(kind = HabitKind.NEGATIVE, createdOn = d("2026-11-10")), done("2026-11-18"))
         assertEquals(RELAPSE, h.state("2026-11-18"))
