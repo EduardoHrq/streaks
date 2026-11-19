@@ -1,0 +1,56 @@
+package app.streaks.application.habit
+
+import app.streaks.application.port.EntryRepository
+import app.streaks.application.port.HabitRepository
+import app.streaks.application.port.IdempotencyStore
+import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.Entry
+import app.streaks.domain.habit.HabitId
+import app.streaks.domain.habit.SubstepId
+import app.streaks.domain.user.User
+import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
+
+class SetEntry(private val habits: HabitRepository, private val entries: EntryRepository, private val clock: Clock) {
+    operator fun invoke(user: User, id: HabitId, day: LocalDate, value: BigDecimal, steps: Set<SubstepId>): DayView {
+        val habit = habits.require(user, id)
+        requireNotFuture(day, user, clock)
+        if (value.signum() < 0) throw DomainError.Invalid("value", "must be >= 0")
+        val known = habit.checklist?.steps?.map { it.id }?.toSet().orEmpty()
+        if (!known.containsAll(steps)) throw DomainError.Invalid("steps", "unknown step")
+        if (value.signum() == 0 && steps.isEmpty()) {
+            entries.delete(habit.id, day)
+        } else {
+            entries.put(habit.id, Entry(day, value, steps))
+        }
+        return entries.dayView(habit, day, user, clock)
+    }
+}
+
+class IncrementEntry(
+    private val habits: HabitRepository,
+    private val entries: EntryRepository,
+    private val idempotency: IdempotencyStore,
+    private val clock: Clock,
+) {
+    operator fun invoke(user: User, id: HabitId, day: LocalDate, idempotencyKey: String): DayView {
+        val habit = habits.require(user, id)
+        requireNotFuture(day, user, clock)
+        if (idempotencyKey.isBlank() || idempotencyKey.length > 100) {
+            throw DomainError.Invalid("idempotencyKey", "must be 1..100 chars")
+        }
+        return idempotency.once(user.id, idempotencyKey, DayView::class.java) {
+            entries.increment(habit.id, day, habit.goal.increment)
+            entries.dayView(habit, day, user, clock)
+        }
+    }
+}
+
+class DeleteEntry(private val habits: HabitRepository, private val entries: EntryRepository, private val clock: Clock) {
+    operator fun invoke(user: User, id: HabitId, day: LocalDate): DayView {
+        val habit = habits.require(user, id)
+        entries.delete(habit.id, day)
+        return entries.dayView(habit, day, user, clock)
+    }
+}

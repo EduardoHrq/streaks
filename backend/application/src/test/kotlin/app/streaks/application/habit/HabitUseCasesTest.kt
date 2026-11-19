@@ -1,0 +1,88 @@
+package app.streaks.application.habit
+
+import app.streaks.domain.habit.DayState
+import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.GoalChange
+import app.streaks.domain.habit.HabitKind
+import app.streaks.domain.habit.Schedule
+import java.time.DayOfWeek
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class HabitUseCasesTest {
+    private val u = UseCases()
+    private val me = user(1)
+    private val other = user(2)
+
+    @Test
+    fun `criar usa hoje no fuso do usuario e ordem no fim`() {
+        val a = u.create(me, command("A"))
+        val b = u.create(me, command("B"))
+        assertEquals(d("2026-11-19"), a.createdOn)
+        assertEquals(listOf(0, 1), listOf(a.sortOrder, b.sortOrder))
+    }
+
+    @Test
+    fun `checklist ganha ids estaveis ao editar`() {
+        val h = u.create(me, command(checklistTitles = listOf("Alongar", "Correr")))
+        val edited = u.update(me, h.id, h.version, command(checklistTitles = listOf("Correr", "Banho")))
+        val correr = h.checklist!!.steps.first { it.title == "Correr" }.id
+        assertEquals(correr, edited.checklist!!.steps.first { it.title == "Correr" }.id)
+        assertEquals(2, edited.checklist!!.steps.size)
+    }
+
+    @Test
+    fun `versao velha da conflito`() {
+        val h = u.create(me, command())
+        u.update(me, h.id, h.version, command("Novo"))
+        assertFailsWith<DomainError.Conflict> { u.update(me, h.id, h.version, command("De novo")) }
+    }
+
+    @Test
+    fun `mudar a meta preserva o passado`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
+        u.setEntry(me, h.id, d("2026-11-18"), n("9"), emptySet())
+        val edited = u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("10")))
+        assertEquals(listOf(GoalChange(d("2026-11-19"), n("10"), n("8"))), edited.goalHistory)
+        val cells = u.historyOf(me, h.id, d("2026-11-18"), d("2026-11-18"))
+        assertEquals(DayState.DONE, cells.single().state)
+    }
+
+    @Test
+    fun `trocar quantidade por evitar zera a meta`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
+        val edited = u.update(me, h.id, h.version, command(kind = HabitKind.NEGATIVE, goal = quantity("8")))
+        assertEquals(app.streaks.domain.habit.Goal.SINGLE, edited.goal)
+    }
+
+    @Test
+    fun `hábito de outro usuário nao existe`() {
+        val h = u.create(me, command())
+        assertFailsWith<DomainError.NotFound> { u.update(other, h.id, h.version, command()) }
+        assertFailsWith<DomainError.NotFound> { u.setEntry(other, h.id, d("2026-11-19"), n("1"), emptySet()) }
+        assertFailsWith<DomainError.NotFound> { u.historyOf(other, h.id, d("2026-11-19"), d("2026-11-19")) }
+        assertFailsWith<DomainError.NotFound> { u.delete(other, h.id) }
+    }
+
+    @Test
+    fun `excluir e reordenar`() {
+        val a = u.create(me, command("A"))
+        val b = u.create(me, command("B"))
+        u.reorder(me, listOf(b.id, a.id))
+        assertEquals(listOf("B", "A"), u.list(me).map { it.name })
+        u.delete(me, a.id)
+        assertEquals(listOf("B"), u.list(me).map { it.name })
+    }
+
+    @Test
+    fun `hoje lista devidos primeiro`() {
+        u.create(me, command("Segundas", schedule = Schedule.Weekdays(setOf(DayOfWeek.MONDAY))))
+        u.create(me, command("Diário"))
+        val today = u.today(me)
+        assertEquals(d("2026-11-19"), today.date)
+        assertEquals(listOf("Diário" to true, "Segundas" to false), today.items.map { it.habit.name to it.due })
+        assertTrue(today.items.all { it.cell.date == d("2026-11-19") })
+    }
+}
