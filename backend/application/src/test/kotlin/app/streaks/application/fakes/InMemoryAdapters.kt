@@ -1,0 +1,72 @@
+package app.streaks.application.fakes
+
+import app.streaks.application.port.EntryRepository
+import app.streaks.application.port.HabitRepository
+import app.streaks.application.port.IdempotencyStore
+import app.streaks.application.port.PasswordHasher
+import app.streaks.application.port.TokenIssuer
+import app.streaks.application.port.UserRepository
+import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.Entry
+import app.streaks.domain.habit.Habit
+import app.streaks.domain.habit.HabitId
+import app.streaks.domain.habit.UserId
+import app.streaks.domain.user.User
+import java.math.BigDecimal
+import java.time.LocalDate
+
+class InMemoryHabitRepository : HabitRepository {
+    val items = linkedMapOf<HabitId, Habit>()
+    override fun find(user: UserId, id: HabitId) = items[id]?.takeIf { it.userId == user }
+    override fun list(user: UserId, includeArchived: Boolean) =
+        items.values.filter { it.userId == user && (includeArchived || it.archivedAt == null) }.sortedBy { it.sortOrder }
+    override fun insert(habit: Habit) { items[habit.id] = habit }
+    override fun update(habit: Habit): Habit {
+        val current = find(habit.userId, habit.id) ?: throw DomainError.NotFound("habit")
+        if (current.version != habit.version) throw DomainError.Conflict("stale version")
+        return habit.copy(version = habit.version + 1).also { items[it.id] = it }
+    }
+    override fun delete(user: UserId, id: HabitId) = find(user, id)?.let { items.remove(id) } != null
+    override fun reorder(user: UserId, ids: List<HabitId>) {
+        ids.forEachIndexed { i, id -> find(user, id)?.let { items[id] = it.copy(sortOrder = i) } }
+    }
+}
+
+class InMemoryEntryRepository : EntryRepository {
+    val items = mutableMapOf<Pair<HabitId, LocalDate>, Entry>()
+    override fun list(habit: HabitId, from: LocalDate?, to: LocalDate?) = items.filterKeys { it.first == habit }.values
+        .filter { (from == null || !it.day.isBefore(from)) && (to == null || !it.day.isAfter(to)) }.sortedBy { it.day }
+    override fun listForHabits(habits: Collection<HabitId>) = habits.associateWith { list(it) }
+    override fun put(habit: HabitId, entry: Entry) { items[habit to entry.day] = entry }
+    @Synchronized
+    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal): Entry {
+        val current = items[habit to day]
+        return (current?.copy(value = current.value + by) ?: Entry(day, by)).also { items[habit to day] = it }
+    }
+    override fun delete(habit: HabitId, day: LocalDate) = items.remove(habit to day) != null
+}
+
+class InMemoryUserRepository : UserRepository {
+    val items = linkedMapOf<UserId, User>()
+    override fun findByEmail(email: String) = items.values.firstOrNull { it.email == email.lowercase() }
+    override fun find(id: UserId) = items[id]
+    override fun insert(user: User) { items[user.id] = user }
+    override fun update(user: User) { items[user.id] = user }
+    override fun count() = items.size.toLong()
+}
+
+class InMemoryIdempotencyStore : IdempotencyStore {
+    private val saved = mutableMapOf<Pair<UserId, String>, Any>()
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : Any> once(user: UserId, key: String, type: Class<T>, action: () -> T): T =
+        saved.getOrPut(user to key) { action() } as T
+}
+
+class PlainPasswordHasher : PasswordHasher {
+    override fun hash(raw: String) = "plain:$raw"
+    override fun matches(raw: String, hash: String) = hash == "plain:$raw"
+}
+
+class FixedTokenIssuer : TokenIssuer {
+    override fun issue(user: UserId) = "token-${user.value}"
+}
