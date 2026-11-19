@@ -1,0 +1,39 @@
+package app.streaks.domain.habit
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+
+fun d(iso: String): LocalDate = LocalDate.parse(iso)
+fun n(v: String): BigDecimal = BigDecimal(v)
+
+val TODAY: LocalDate = d("2026-11-19")
+val USER = UserId(UUID.fromString("00000000-0000-0000-0000-000000000001"))
+
+fun habit(
+    kind: HabitKind = HabitKind.POSITIVE,
+    schedule: Schedule = Schedule.Daily,
+    goal: Goal = Goal.SINGLE,
+    checklist: Checklist? = null,
+    createdOn: LocalDate = d("2026-11-01"),
+    name: String = "Beber água",
+): Habit = Habit.create(
+    id = HabitId(UUID.randomUUID()),
+    userId = USER,
+    name = name,
+    icon = "drop",
+    color = "#3b82f6",
+    category = "",
+    kind = kind,
+    schedule = schedule,
+    goal = goal,
+    checklist = checklist,
+    sortOrder = 0,
+    createdOn = createdOn,
+)
+
+fun quantity(target: String, mode: GoalMode = GoalMode.REACH, increment: String = "1") =
+    Goal(n(target), "un", n(increment), mode)
+
+fun checklist(size: Int, required: Int? = null) =
+    Checklist((1..size).map { Substep(SubstepId("s$it"), "Etapa $it") }, required)
