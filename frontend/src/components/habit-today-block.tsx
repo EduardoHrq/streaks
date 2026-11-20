@@ -8,10 +8,11 @@ import { TapButton } from "./tap-button";
 import { useEntryActions } from "./use-entry-actions";
 
 /** Registrar o dia de hoje sem voltar à lista. Valores e barra vêm do que a API mandou. */
-export function HabitTodayBlock({ item, date, disabled = false }: { item: TodayItemDto; date: string; disabled?: boolean }) {
+export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: { item: TodayItemDto; date: string; disabled?: boolean }) {
   const { habit, cell } = item;
   const type = habitType(habit);
   const actions = useEntryActions(habit.id, date);
+  const disabled = disabledProp || actions.offline;
 
   if (!isQuantity(type)) {
     return (

@@ -28,10 +28,11 @@ function ringDegrees(cell: DayCellDto): number {
 }
 
 /** O botão de um toque de cada hábito, que escolhe a ação pelo tipo. */
-export function TapButton({ item, date, disabled = false }: Props) {
+export function TapButton({ item, date, disabled: disabledProp = false }: Props) {
   const { habit, cell } = item;
   const type = habitType(habit);
   const actions = useEntryActions(habit.id, date);
+  const disabled = disabledProp || actions.offline;
   const [stepsOpen, setStepsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const busy = actions.busy;

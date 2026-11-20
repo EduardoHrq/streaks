@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { useState, type ReactNode } from "react";
+import { ServiceWorker } from "@/components/service-worker";
 import { Toaster } from "@/components/ui/sonner";
 
 /** Leituras tentam de novo; escritas nunca (o "Tentar de novo" do toque é quem repete, com a mesma chave). */
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
         {children}
         <Toaster position="top-center" />
+        <ServiceWorker />
       </ThemeProvider>
     </QueryClientProvider>
   );

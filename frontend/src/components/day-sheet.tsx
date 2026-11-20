@@ -31,7 +31,7 @@ function DayForm({ habit, cell, onDone, disabled }: { habit: HabitDto; cell: Day
   const actions = useEntryActions(habit.id, cell.date, { onRuleError: setError });
   const [value, setValue] = useState(String(cell.value ?? 0));
   const [steps, setSteps] = useState<string[]>(cell.checkedSteps);
-  const busy = actions.busy || disabled;
+  const busy = actions.busy || disabled || actions.offline;
 
   const finish = (saved: Promise<boolean>) =>
     void saved.then((ok) => {

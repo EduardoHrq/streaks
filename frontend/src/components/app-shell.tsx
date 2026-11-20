@@ -8,6 +8,7 @@ import { setUnauthorizedHandler } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NewHabitDialog } from "./new-habit-dialog";
+import { OfflineBanner } from "./offline-banner";
 
 const NAV = [
   { href: "/", label: "Hoje", icon: House },
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <OfflineBanner />
       <header className="hidden border-b md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-3">
           <div className="flex items-center gap-6">

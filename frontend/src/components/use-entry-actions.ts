@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { useDeleteEntry, useIncrement, useSetEntry } from "@/api/queries";
 import { messageFor } from "@/lib/error-messages";
 import { newKey } from "@/lib/idempotency";
+import { useOnline } from "@/lib/online";
 
 /**
  * As ações de registro de um dia, com uma trava contra toque duplo e o tratamento de erro do toque:
@@ -17,6 +18,7 @@ export function useEntryActions(habitId: string, date: string, options: { onRule
   const increment = useIncrement();
   const remove = useDeleteEntry();
   const lock = useRef(false);
+  const online = useOnline();
 
   function run(call: () => Promise<unknown>): Promise<boolean> {
     if (lock.current) return Promise.resolve(false);
@@ -45,6 +47,8 @@ export function useEntryActions(habitId: string, date: string, options: { onRule
 
   return {
     busy: setEntry.isPending || increment.isPending || remove.isPending,
+    /** Sem rede: os botões de registro ficam desabilitados. */
+    offline: !online,
     set: (value: number, steps: string[] = []) => run(() => setEntry.mutateAsync({ habitId, date, value, steps })),
     increment: () => {
       const key = newKey();

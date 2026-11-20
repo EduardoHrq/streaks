@@ -165,6 +165,10 @@ export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
-    onSettled: () => client.clear(),
+    onSettled: () => {
+      client.clear();
+      // O último Hoje guardado para uso sem rede é dado pessoal: sai junto com a sessão.
+      if (typeof caches !== "undefined") void caches.delete("streaks-today");
+    },
   });
 }
