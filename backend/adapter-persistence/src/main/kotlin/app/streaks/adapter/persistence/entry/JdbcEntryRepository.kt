@@ -44,16 +44,29 @@ class JdbcEntryRepository(private val ds: DataSource) : EntryRepository {
     // numa transação que o Postgres já abortou depois do primeiro erro.
     @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
-    override fun listForHabits(user: UserId, habits: Collection<HabitId>): Map<HabitId, List<Entry>> {
+    override fun listForHabits(user: UserId, habits: Collection<HabitId>, from: LocalDate?): Map<HabitId, List<Entry>> {
         if (habits.isEmpty()) return emptyMap()
         val rows = ds.query(
             """SELECT $COLUMNS FROM entries e JOIN habits h ON h.id = e.habit_id
-               WHERE e.habit_id = ANY(?::uuid[]) AND h.user_id = ?
+               WHERE e.habit_id = ANY(?::uuid[]) AND h.user_id = ? AND (?::date IS NULL OR e.day >= ?::date)
                ORDER BY e.day""",
-            habits.map { it.value.toString() }.toTypedArray(), user.value,
+            habits.map { it.value.toString() }.toTypedArray(), user.value, from, from,
         ) { rs -> HabitId(rs.uuid("habit_id")) to map(rs) }
         val grouped = rows.groupBy({ it.first }, { it.second })
         return habits.associateWith { grouped[it].orEmpty() }
+    }
+
+    // Leitura sem transação própria (junta-se a uma que já exista).
+    @Transactional(Transactional.TxType.SUPPORTS)
+    @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
+    override fun firstDays(user: UserId, habits: Collection<HabitId>): Map<HabitId, LocalDate> {
+        if (habits.isEmpty()) return emptyMap()
+        return ds.query(
+            """SELECT e.habit_id, min(e.day) AS first_day FROM entries e JOIN habits h ON h.id = e.habit_id
+               WHERE e.habit_id = ANY(?::uuid[]) AND h.user_id = ?
+               GROUP BY e.habit_id""",
+            habits.map { it.value.toString() }.toTypedArray(), user.value,
+        ) { rs -> HabitId(rs.uuid("habit_id")) to rs.date("first_day") }.toMap()
     }
 
     override fun put(user: UserId, habit: HabitId, entry: Entry) {

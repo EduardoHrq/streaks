@@ -7,7 +7,14 @@ import java.time.temporal.TemporalAdjusters
 
 private const val MAX_DAYS = 3650L
 
-fun HabitHistory.currentStreak(): Int = when {
+fun HabitHistory.currentStreak(): Int =
+    checkNotNull(currentStreakOrNull()) { "a sequência passa do que foi carregado; carregue o histórico completo" }
+
+/**
+ * A sequência atual, ou null quando ela continua para antes de [HabitHistory.loadedFrom]:
+ * nesse caso só o histórico completo diz quanto ela vale.
+ */
+fun HabitHistory.currentStreakOrNull(): Int? = when {
     habit.kind == HabitKind.NEGATIVE -> cleanRunBack()
     periodTimes() != null -> periodsBack()
     else -> dueRunBack()
@@ -30,10 +37,11 @@ internal fun HabitHistory.countsAsDue(day: LocalDate): Boolean =
 
 private fun HabitHistory.floor(): LocalDate = maxOf(startedAt, today.minusDays(MAX_DAYS))
 
-private fun HabitHistory.cleanRunBack(): Int {
+private fun HabitHistory.cleanRunBack(): Int? {
     var streak = 0
     var day = today
     while (!day.isBefore(floor())) {
+        if (isUnknown(day)) return null
         if (!isNeutral(day)) {
             if (isCompletedOn(day)) streak++ else break
         }
@@ -42,10 +50,11 @@ private fun HabitHistory.cleanRunBack(): Int {
     return streak
 }
 
-private fun HabitHistory.dueRunBack(): Int {
+private fun HabitHistory.dueRunBack(): Int? {
     var streak = 0
     var day = today
     while (!day.isBefore(floor())) {
+        if (isUnknown(day)) return null
         if (!isNeutral(day) && countsAsDue(day)) {
             when {
                 satisfiedOn(day) -> streak++
@@ -92,12 +101,15 @@ private fun HabitHistory.nextPeriod(start: LocalDate): LocalDate = when (habit.s
 
 private fun HabitHistory.satisfied(periodStart: LocalDate): Boolean = doneInPeriod(periodStart) >= periodTimes()!!
 
-private fun HabitHistory.periodsBack(): Int {
+private fun HabitHistory.periodsBack(): Int? {
     val first = periodStart(floor())
     var start = periodStart(today)
+    if (isUnknown(start)) return null
     var streak = if (satisfied(start)) 1 else 0
     start = previousPeriod(start)
-    while (!start.isBefore(first) && satisfied(start)) {
+    while (!start.isBefore(first)) {
+        if (isUnknown(start)) return null
+        if (!satisfied(start)) break
         streak++
         start = previousPeriod(start)
     }

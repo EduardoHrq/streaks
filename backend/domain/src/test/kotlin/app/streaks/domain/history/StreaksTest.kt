@@ -17,6 +17,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class StreaksTest {
     private fun range(from: String, to: String) =
@@ -94,5 +95,53 @@ class StreaksTest {
         val entries = listOf(Entry(d("2026-11-17"), n("2")), Entry(d("2026-11-18"), n("1")), Entry(TODAY, n("1")))
         assertEquals(2, history(h, entries).currentStreak())
         assertEquals(3, history(h, entries, today = TODAY.plusDays(1)).longestStreak())
+    }
+
+    private fun everyDay(from: java.time.LocalDate, to: java.time.LocalDate, skip: Set<java.time.LocalDate> = emptySet()) =
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.filterNot { it in skip }
+            .map { Entry(it, n("1")) }.toList()
+
+    @Test
+    fun `janela com quebra dentro dela conhece a sequencia`() {
+        val h = habit(createdOn = d("2025-01-01"))
+        val window = d("2026-11-01")
+        val entries = everyDay(window, TODAY, skip = setOf(d("2026-11-10")))
+        val hist = HabitHistory(h, entries, MONDAY, TODAY, loadedFrom = window, firstEntry = d("2025-01-01"))
+        assertEquals(9, hist.currentStreakOrNull())
+    }
+
+    @Test
+    fun `sequencia que atravessa a janela pede o historico completo`() {
+        val h = habit(createdOn = d("2025-01-01"))
+        val window = d("2026-11-01")
+        val hist = HabitHistory(h, everyDay(window, TODAY), MONDAY, TODAY, loadedFrom = window, firstEntry = d("2025-01-01"))
+        assertNull(hist.currentStreakOrNull())
+        assertEquals(19, history(h, everyDay(window, TODAY)).currentStreak())
+    }
+
+    @Test
+    fun `habito que comecou dentro da janela nao precisa de mais nada`() {
+        val h = habit(createdOn = d("2026-11-05"))
+        val window = d("2026-11-01")
+        val hist = HabitHistory(h, everyDay(d("2026-11-05"), TODAY), MONDAY, TODAY, loadedFrom = window, firstEntry = d("2026-11-05"))
+        assertEquals(15, hist.currentStreakOrNull())
+    }
+
+    @Test
+    fun `evitar e vezes por semana tambem avisam quando a janela nao basta`() {
+        val window = d("2026-11-01")
+        val avoid = habit(kind = HabitKind.NEGATIVE, createdOn = d("2025-01-01"))
+        assertNull(HabitHistory(avoid, emptyList(), MONDAY, TODAY, loadedFrom = window).currentStreakOrNull())
+        val relapse = listOf(Entry(d("2026-11-15"), n("1")))
+        assertEquals(4, HabitHistory(avoid, relapse, MONDAY, TODAY, loadedFrom = window).currentStreakOrNull())
+        val weekly = habit(schedule = Schedule.TimesPerWeek(1), createdOn = d("2025-01-01"))
+        assertNull(HabitHistory(weekly, everyDay(window, TODAY), MONDAY, TODAY, loadedFrom = window).currentStreakOrNull())
+    }
+
+    @Test
+    fun `primeiro registro fora da janela conta para o inicio`() {
+        val h = habit(createdOn = d("2026-11-10"))
+        val hist = HabitHistory(h, emptyList(), MONDAY, TODAY, loadedFrom = d("2026-11-01"), firstEntry = d("2026-10-01"))
+        assertEquals(d("2026-10-01"), hist.startedAt)
     }
 }

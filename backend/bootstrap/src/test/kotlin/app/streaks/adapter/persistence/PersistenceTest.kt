@@ -217,4 +217,14 @@ class PersistenceTest {
 
         assertEquals(0, BigDecimal("500").compareTo(entries.list(owner.id, h.id).single().value))
     }
+
+    @Test
+    fun `janela de registros e primeiro dia de cada habito`() {
+        val user = newUser()
+        val h = newHabit(user).also { habits.insert(it) }
+        listOf("2026-11-01", "2026-11-10", "2026-11-19").forEach { entries.put(user.id, h.id, Entry(d(it), BigDecimal.ONE)) }
+        assertEquals(listOf(d("2026-11-10"), d("2026-11-19")), entries.listForHabits(user.id, listOf(h.id), d("2026-11-05"))[h.id]!!.map { it.day })
+        assertEquals(mapOf(h.id to d("2026-11-01")), entries.firstDays(user.id, listOf(h.id)))
+        assertTrue(entries.firstDays(newUser().id, listOf(h.id)).isEmpty())
+    }
 }

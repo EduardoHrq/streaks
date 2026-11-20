@@ -24,6 +24,10 @@ class HabitHistory(
     val weekStart: DayOfWeek,
     val today: LocalDate,
     val neutral: NeutralDayPolicy = NeutralDayPolicy.NONE,
+    /** Registros anteriores a esta data não foram carregados (null = histórico completo). */
+    val loadedFrom: LocalDate? = null,
+    /** O primeiro registro do hábito, mesmo que esteja fora do que foi carregado. */
+    firstEntry: LocalDate? = null,
 ) {
     private val byDay: Map<LocalDate, Entry> = entries.associateBy { it.day }
 
@@ -32,7 +36,10 @@ class HabitHistory(
         if (habit.kind == HabitKind.NEGATIVE) emptyList()
         else byDay.values.filter { !it.day.isAfter(today) && habit.isDoneEntry(it) }.map { it.day }.sorted()
 
-    val startedAt: LocalDate = (byDay.keys.minOrNull()?.let { minOf(it, habit.createdOn) }) ?: habit.createdOn
+    val startedAt: LocalDate = listOfNotNull(byDay.keys.minOrNull(), firstEntry, habit.createdOn).min()
+
+    /** Se [day] cai antes do que foi carregado: o que aconteceu nele é desconhecido. */
+    internal fun isUnknown(day: LocalDate): Boolean = loadedFrom != null && day.isBefore(loadedFrom)
 
     private val periodCounts: Map<Any, Int> by lazy { doneDays.groupingBy { periodOf(it) }.eachCount() }
 

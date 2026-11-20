@@ -5,6 +5,9 @@ import app.streaks.application.habit.HabitRepository
 import app.streaks.application.shared.historyOf
 import app.streaks.application.shared.require
 import app.streaks.domain.habit.canIncrement
+import app.streaks.domain.habit.lookbackDays
+import app.streaks.domain.history.HabitHistory
+import app.streaks.domain.history.currentStreakOrNull
 import app.streaks.domain.history.DayCell
 import app.streaks.domain.history.HabitStats
 import app.streaks.domain.history.currentStreak
@@ -21,19 +24,33 @@ class GetToday(private val habits: HabitRepository, private val entries: EntryRe
     operator fun invoke(user: User): TodayView {
         val today = user.today(clock)
         val all = habits.list(user.id)
-        val byHabit = entries.listForHabits(user.id, all.map { it.id })
+        val from = today.minusDays(WINDOW_DAYS)
+        val ids = all.map { it.id }
+        val recent = entries.listForHabits(user.id, ids, from)
+        val firstDays = entries.firstDays(user.id, ids)
         val items = all.map { habit ->
-            val history = historyOf(habit, byHabit[habit.id].orEmpty(), user, clock)
+            // Só a janela recente; o histórico completo só quando a agenda olha mais longe que ela
+            // ou quando a sequência atravessa a janela inteira.
+            var history = if (habit.schedule.lookbackDays() >= WINDOW_DAYS) null
+            else HabitHistory(habit, recent[habit.id].orEmpty(), user.weekStart, today, loadedFrom = from, firstEntry = firstDays[habit.id])
+            val streak = history?.currentStreakOrNull()
+                ?: historyOf(habit, entries.list(user.id, habit.id), user, clock).also { history = it }.currentStreak()
+            val h = history!!
             TodayItem(
                 habit = habit,
-                cell = history.cell(today),
-                due = history.isDueToday(),
-                currentStreak = history.currentStreak(),
-                week = history.cells(today.minusDays(6), today),
-                canIncrement = habit.canIncrement(history.entryOn(today), today),
+                cell = h.cell(today),
+                due = h.isDueToday(),
+                currentStreak = streak,
+                week = h.cells(today.minusDays(6), today),
+                canIncrement = habit.canIncrement(h.entryOn(today), today),
             )
         }.sortedWith(compareBy({ !it.due }, { it.habit.sortOrder }))
         return TodayView(today, items)
+    }
+
+    companion object {
+        /** Quantos dias o Hoje carrega por hábito antes de recorrer ao histórico completo. */
+        const val WINDOW_DAYS = 400L
     }
 }
 

@@ -5,6 +5,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -74,5 +75,14 @@ class ScheduleTest {
         assertTrue(s.on("2026-11-01"))
         assertTrue(s.on("2026-11-02"))
         assertFalse(s.on("2026-10-31"))
+    }
+
+    @Test
+    fun `quantos dias para tras cada agenda olha`() {
+        assertEquals(1, Schedule.Daily.lookbackDays())
+        assertEquals(7, Schedule.Weekdays(setOf(java.time.DayOfWeek.MONDAY)).lookbackDays())
+        assertEquals(31, Schedule.TimesPerMonth(3).lookbackDays())
+        assertEquals(14, Schedule.EveryN(2, ScheduleUnit.WEEKS, d("2026-01-01")).lookbackDays())
+        assertEquals(744, Schedule.EveryN(24, ScheduleUnit.MONTHS, d("2026-01-01")).lookbackDays())
     }
 }

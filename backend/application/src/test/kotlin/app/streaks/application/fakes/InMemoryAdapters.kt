@@ -35,12 +35,21 @@ class InMemoryHabitRepository : HabitRepository {
 
 class InMemoryEntryRepository(private val habits: InMemoryHabitRepository) : EntryRepository {
     val items = mutableMapOf<Pair<HabitId, LocalDate>, Entry>()
+    /** Quantas vezes o histórico completo de um hábito foi lido (sem limite de datas). */
+    var fullLoads = 0
     private fun owns(user: UserId, habit: HabitId) = habits.find(user, habit) != null
-    override fun list(user: UserId, habit: HabitId, from: LocalDate?, to: LocalDate?) =
+    override fun list(user: UserId, habit: HabitId, from: LocalDate?, to: LocalDate?): List<Entry> {
+        if (from == null && to == null) fullLoads++
+        return slice(user, habit, from, to)
+    }
+    private fun slice(user: UserId, habit: HabitId, from: LocalDate?, to: LocalDate?) =
         if (!owns(user, habit)) emptyList()
         else items.filterKeys { it.first == habit }.values
             .filter { (from == null || !it.day.isBefore(from)) && (to == null || !it.day.isAfter(to)) }.sortedBy { it.day }
-    override fun listForHabits(user: UserId, habits: Collection<HabitId>) = habits.associateWith { list(user, it) }
+    override fun listForHabits(user: UserId, habits: Collection<HabitId>, from: LocalDate?) =
+        habits.associateWith { slice(user, it, from, null) }
+    override fun firstDays(user: UserId, habits: Collection<HabitId>) =
+        habits.mapNotNull { h -> slice(user, h, null, null).firstOrNull()?.let { h to it.day } }.toMap()
     override fun put(user: UserId, habit: HabitId, entry: Entry) {
         if (!owns(user, habit)) throw DomainError.NotFound("habit")
         items[habit to entry.day] = entry

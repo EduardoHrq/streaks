@@ -47,4 +47,23 @@ class QueryUseCasesTest {
         assertEquals(DayState.DONE, week[5].state)
         assertEquals(DayState.TODAY_PENDING, week[6].state)
     }
+
+    @Test
+    fun `sequencia maior que a janela do Hoje vem do historico completo`() {
+        val h = u.create(me, command())
+        (0L..450L).forEach { u.setEntry(me, h.id, d("2026-11-19").minusDays(it), n("1"), emptySet()) }
+        assertEquals(451, u.today(me).items.single().currentStreak)
+    }
+
+    @Test
+    fun `quebra recente nao carrega o historico completo`() {
+        val h = u.create(me, command())
+        (600L..620L).forEach { u.setEntry(me, h.id, d("2026-11-19").minusDays(it), n("1"), emptySet()) }
+        (1L..30L).filter { it != 5L }.forEach { u.setEntry(me, h.id, d("2026-11-19").minusDays(it), n("1"), emptySet()) }
+        u.entries.fullLoads = 0
+        val item = u.today(me).items.single()
+        assertEquals(4, item.currentStreak)
+        assertEquals(0, u.entries.fullLoads)
+        assertEquals(7, item.week.size)
+    }
 }

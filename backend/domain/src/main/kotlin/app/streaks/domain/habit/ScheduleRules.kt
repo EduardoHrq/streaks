@@ -44,3 +44,18 @@ private fun Schedule.EveryN.sameWeekdaySlot(day: LocalDate): Boolean {
     val nth = (start.dayOfMonth - 1) / 7
     return if (nth < 4) (day.dayOfMonth - 1) / 7 == nth else day.dayOfMonth + 7 > day.lengthOfMonth()
 }
+
+/**
+ * Quantos dias para trás a agenda precisa olhar para decidir um dia: o tamanho do período ou do intervalo.
+ * Quem carrega só uma janela do histórico usa isto para saber se a janela basta.
+ */
+fun Schedule.lookbackDays(): Int = when (this) {
+    Schedule.Daily -> 1
+    is Schedule.Weekdays, is Schedule.TimesPerWeek -> 7
+    is Schedule.TimesPerMonth -> 31
+    is Schedule.EveryN -> when (unit) {
+        ScheduleUnit.DAYS -> every
+        ScheduleUnit.WEEKS -> 7 * every
+        ScheduleUnit.MONTHS -> 31 * every
+    }
+}

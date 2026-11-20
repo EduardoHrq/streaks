@@ -12,7 +12,11 @@ import java.time.LocalDate
  */
 interface EntryRepository {
     fun list(user: UserId, habit: HabitId, from: LocalDate? = null, to: LocalDate? = null): List<Entry>
-    fun listForHabits(user: UserId, habits: Collection<HabitId>): Map<HabitId, List<Entry>>
+    /** Os registros de vários hábitos; com [from], só a partir dessa data. */
+    fun listForHabits(user: UserId, habits: Collection<HabitId>, from: LocalDate? = null): Map<HabitId, List<Entry>>
+
+    /** O dia do primeiro registro de cada hábito (só os que têm algum registro). */
+    fun firstDays(user: UserId, habits: Collection<HabitId>): Map<HabitId, LocalDate>
     fun put(user: UserId, habit: HabitId, entry: Entry)
 
     /** Soma [by] ao valor do dia de forma atômica (cria o registro se não existir), sem passar de [cap] quando houver. */
