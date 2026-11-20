@@ -7,6 +7,11 @@ import { formatAmount, habitType, isQuantity } from "@/lib/habit-labels";
 import { TapButton } from "./tap-button";
 import { useEntryActions } from "./use-entry-actions";
 
+/** Valor do pedido do "−": arredondado a 3 casas (0,3 − 0,1 em ponto flutuante vira 0,1999…) e nunca negativo. */
+function minusOne(value: number, increment: number): number {
+  return Math.max(0, Math.round((value - increment) * 1000) / 1000);
+}
+
 /** Registrar o dia de hoje sem voltar à lista. Valores e barra vêm do que a API mandou. */
 export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: { item: TodayItemDto; date: string; disabled?: boolean }) {
   const { habit, cell } = item;
@@ -48,7 +53,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
             aria-label={`Tirar ${step}`}
             aria-busy={actions.busy}
             disabled={disabled || actions.busy || value <= 0}
-            onClick={() => void actions.set(value - increment)}
+            onClick={() => void actions.set(minusOne(value, increment))}
           >
             <Minus />
           </Button>

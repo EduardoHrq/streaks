@@ -33,3 +33,7 @@ test("meses", () => {
   expect(monthOf("2026-11-20")).toBe("2026-11");
   expect(formatMonthYear("2026-11")).toBe("Novembro de 2026");
 });
+
+test("os testes rodam no fuso de São Paulo, onde o erro de UTC apareceria", () => {
+  expect(new Date(2026, 10, 20).getTimezoneOffset()).toBe(180);
+});

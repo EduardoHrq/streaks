@@ -1,4 +1,5 @@
 import { act, screen } from "@testing-library/react";
+import { nav } from "@/test/navigation";
 import { renderWithClient } from "@/test/render";
 import { item, TODAY } from "@/test/fixtures";
 import { OfflineBanner } from "./offline-banner";
@@ -27,4 +28,11 @@ test("offline mostra a faixa e desabilita o toque", () => {
   expect(screen.getByRole("button", { name: "Somar 250 ml em Água" })).toBeDisabled();
   goOffline(false);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("fora do Hoje a faixa não promete o último Hoje", () => {
+  nav.pathname = "/habitos";
+  renderWithClient(<OfflineBanner />);
+  goOffline(true);
+  expect(screen.getByRole("status")).toHaveTextContent("Sem conexão. As ações ficam bloqueadas até a rede voltar.");
 });

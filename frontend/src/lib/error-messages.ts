@@ -42,6 +42,14 @@ const MESSAGES: Record<string, string> = {
   network: "Sem conexão com o servidor.",
 };
 
+export const LOAD_ERROR = "Não foi possível carregar. Verifique a conexão e tente de novo.";
+
+/** Mensagem para uma leitura que falhou: só 404 vira "não encontrado"; o resto é conexão ou servidor. */
+export function loadErrorMessage(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  return status === 404 ? MESSAGES.notFound : LOAD_ERROR;
+}
+
 export function messageFor(code: string): string {
   return MESSAGES[code] ?? GENERIC_ERROR;
 }

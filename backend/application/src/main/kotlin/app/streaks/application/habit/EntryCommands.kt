@@ -25,7 +25,11 @@ class SetEntry(private val habits: HabitRepository, private val entries: EntryRe
         val known = habit.checklist?.steps?.map { it.id }?.toSet().orEmpty()
         if (!known.containsAll(steps)) throw DomainError.Invalid("steps", ErrorCode.ENTRY_STEPS_UNKNOWN, "unknown step")
         habit.capOn(day)?.let { cap ->
-            if (value > cap) throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "above the goal or limit")
+            // Acima do teto só é recusado quando sobe o valor: baixar continua valendo (ex.: depois de reduzir a meta).
+            val current = entries.list(habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
+            if (value > cap && value > current) {
+                throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "above the goal or limit")
+            }
         }
         if (value.signum() == 0 && steps.isEmpty()) {
             entries.delete(habit.id, day)

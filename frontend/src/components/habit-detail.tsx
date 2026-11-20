@@ -5,6 +5,7 @@ import type { DayCellDto, WeekStart } from "@/api/types";
 import { useHabit, useHistory, useMe, useStats, useToday } from "@/api/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { monthOf } from "@/lib/dates";
+import { loadErrorMessage } from "@/lib/error-messages";
 import { DaySheet } from "./day-sheet";
 import { HabitHeader } from "./habit-header";
 import { HabitTodayBlock } from "./habit-today-block";
@@ -23,7 +24,7 @@ export function HabitDetail({ id, disabled = false }: { id: string; disabled?: b
   const history = useHistory(ym ? id : null, ym ?? "");
   const [fixing, setFixing] = useState<DayCellDto | null>(null);
 
-  if (habit.isError) return <p className="p-6 text-muted-foreground">Não encontrado. Ele pode ter sido excluído.</p>;
+  if (habit.isError) return <p className="p-6 text-muted-foreground">{loadErrorMessage(habit.error)}</p>;
   if (!habit.data || !date || !ym) return <Skeleton className="m-4 h-96 rounded-xl" />;
 
   const item = todayQuery.data?.items.find((i) => i.habit.id === id);

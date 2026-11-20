@@ -111,4 +111,14 @@ class EntryUseCasesTest {
         assertEquals(false, u.setEntry(me, h.id, d("2026-11-19"), n("2000"), emptySet()).canIncrement)
         assertEquals(false, u.today(me).items.single().canIncrement)
     }
+
+    @Test
+    fun `depois de baixar a meta da para baixar o valor do dia mas nao subir`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
+        u.setEntry(me, h.id, d("2026-11-19"), n("1500"), emptySet())
+        u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("1000", "250")))
+        assertEquals(0, n("1250").compareTo(u.setEntry(me, h.id, d("2026-11-19"), n("1250"), emptySet()).cell.value))
+        val error = assertFailsWith<DomainError.Invalid> { u.setEntry(me, h.id, d("2026-11-19"), n("1400"), emptySet()) }
+        assertEquals(ErrorCode.ENTRY_LIMIT_REACHED, error.code)
+    }
 }

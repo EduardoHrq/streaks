@@ -8,6 +8,7 @@ import { useHabit } from "@/api/queries";
 import { HabitForm } from "@/components/habit-form";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { loadErrorMessage } from "@/lib/error-messages";
 
 function EditHabit() {
   const router = useRouter();
@@ -23,7 +24,7 @@ function EditHabit() {
         </Button>
         <h1 className="text-2xl font-bold tracking-tight">Editar hábito</h1>
       </div>
-      {habit.isError && <p className="text-muted-foreground">Não encontrado. Ele pode ter sido excluído.</p>}
+      {habit.isError && <p className="text-muted-foreground">{loadErrorMessage(habit.error)}</p>}
       {!habit.data && !habit.isError && <Skeleton className="h-96 rounded-xl" />}
       {habit.data && (
         <HabitForm
