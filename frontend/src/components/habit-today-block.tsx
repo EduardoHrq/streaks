@@ -41,7 +41,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
         <div className="flex flex-col gap-0.5">
           <span className="text-sm text-muted-foreground">Hoje</span>
           <span className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-bold tracking-tight">{formatAmount(value)}</span>
+            <span key={value} className="text-3xl font-bold tracking-tight animate-in fade-in slide-in-from-bottom-1 duration-300">{formatAmount(value)}</span>
             {target && <span className="text-[15px] text-muted-foreground">{target}</span>}
           </span>
         </div>
@@ -49,7 +49,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
           <Button
             variant="outline"
             size="icon"
-            className="size-11 rounded-full"
+            className="size-11 rounded-full transition-transform active:scale-90"
             aria-label={`Tirar ${step}`}
             aria-busy={actions.busy}
             disabled={disabled || actions.busy || value <= 0}
@@ -58,7 +58,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
             <Minus />
           </Button>
           <Button
-            className="h-11 rounded-full px-4 font-bold text-black"
+            className="h-11 rounded-full px-4 font-bold text-black transition-transform active:scale-95"
             style={{ background: habit.color }}
             aria-label={`Somar ${step}`}
             aria-busy={actions.busy}
@@ -71,7 +71,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
       </div>
       {type !== "any" && (
         <div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden>
-          <div className="h-2 rounded-full" style={{ width: `${bar}%`, background: habit.color }} />
+          <div className="h-2 rounded-full transition-[width] duration-500 ease-out" style={{ width: `${bar}%`, background: habit.color }} />
         </div>
       )}
     </div>

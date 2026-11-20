@@ -75,4 +75,12 @@ class StreaksTest {
         assertEquals(0, h.currentStreak())
         assertEquals(0, h.longestStreak())
     }
+
+    @Test
+    fun `no maximo so soma hoje na sequencia quando o dia termina`() {
+        val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), createdOn = d("2026-11-10"))
+        val entries = listOf(Entry(d("2026-11-17"), n("2")), Entry(d("2026-11-18"), n("1")), Entry(TODAY, n("1")))
+        assertEquals(2, history(h, entries).currentStreak())
+        assertEquals(3, history(h, entries, today = TODAY.plusDays(1)).longestStreak())
+    }
 }

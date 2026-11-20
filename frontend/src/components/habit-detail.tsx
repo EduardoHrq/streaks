@@ -31,7 +31,7 @@ export function HabitDetail({ id, disabled = false }: { id: string; disabled?: b
   const weekStart = (me.data?.weekStart ?? "MONDAY") as WeekStart;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <HabitHeader habit={habit.data} />
       {item && <HabitTodayBlock item={item} date={date} disabled={disabled} />}
       {stats.data && <StatTiles stats={stats.data} />}

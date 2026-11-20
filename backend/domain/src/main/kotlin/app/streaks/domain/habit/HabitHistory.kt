@@ -42,6 +42,7 @@ class HabitHistory(
 
     fun isCompletedOn(day: LocalDate): Boolean {
         if (day.isAfter(today) || day.isBefore(startedAt)) return false
+        if (day == today && habit.isDailyLimit()) return false
         val entry = byDay[day]
         return if (habit.kind == HabitKind.NEGATIVE) entry == null else entry != null && habit.isDoneEntry(entry)
     }
@@ -99,6 +100,9 @@ class HabitHistory(
         if (!isScheduled(day) && entry == null) return of(DayState.OFF)
         if (entry != null && habit.goal.mode != GoalMode.AT_MOST && hasAnyProgress(entry)) {
             return of(DayState.PARTIAL, progress)
+        }
+        if (day == today && entry != null && habit.isDailyLimit() && habit.isDoneEntry(entry)) {
+            return of(DayState.PARTIAL, habit.limitUsed(entry))
         }
         return of(if (day == today) DayState.TODAY_PENDING else DayState.MISSED, progress)
     }

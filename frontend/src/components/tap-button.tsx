@@ -16,14 +16,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatAmount, habitType } from "@/lib/habit-labels";
 import { ChecklistSheet } from "./checklist-sheet";
+import { ProgressRing } from "./progress-ring";
 import { useEntryActions } from "./use-entry-actions";
 
 type Props = { item: TodayItemDto; date: string; disabled?: boolean };
 
 /** Quanto do anel pintar: cheio no DONE, a fração no PARCIAL, vazio no resto. Só desenho. */
-function ringDegrees(cell: DayCellDto): number {
-  if (cell.state === "DONE") return 360;
-  if (cell.state === "PARTIAL") return Math.round((cell.fraction ?? 0) * 360);
+function ringFraction(cell: DayCellDto): number {
+  if (cell.state === "DONE") return 1;
+  if (cell.state === "PARTIAL") return cell.fraction ?? 0;
   return 0;
 }
 
@@ -44,7 +45,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
       <>
         <Button
           variant="secondary"
-          className="h-11 shrink-0 px-4"
+          className="h-11 shrink-0 px-4 transition-transform active:scale-95"
           aria-busy={busy}
           disabled={disabled || busy}
           onClick={() => (relapsed ? void actions.clear() : setConfirmOpen(true))}
@@ -76,15 +77,15 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         aria-busy={busy}
         disabled={disabled || busy}
         onClick={() => void (done ? actions.clear() : actions.set(1))}
-        className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 disabled:opacity-60"
+        className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,transform] duration-300 active:scale-90 disabled:opacity-60"
         style={{ borderColor: habit.color, background: done ? habit.color : "transparent" }}
       >
-        {busy ? spinner : <Check className="size-5" strokeWidth={2.5} style={{ color: done ? "#0a0a0a" : "#525252" }} aria-hidden />}
+        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "#0a0a0a" : "#525252" }} aria-hidden />}
       </button>
     );
   }
 
-  const deg = ringDegrees(cell);
+  const fraction = ringFraction(cell);
   const done = cell.state === "DONE";
   const checklist = type === "checklist";
   const unit = habit.goal.unit ? ` ${habit.goal.unit}` : "";
@@ -103,15 +104,16 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         aria-busy={busy}
         disabled={disabled || busy || (!checklist && !item.canIncrement)}
         onClick={() => (checklist ? setStepsOpen(true) : void actions.increment())}
-        className="flex size-12 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed"
-        style={{ background: `conic-gradient(${habit.color} ${deg}deg, var(--secondary) 0deg)` }}
+        className="shrink-0 rounded-full transition-[transform,opacity] duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <span
-          className="flex size-[38px] items-center justify-center rounded-full text-xs font-bold"
-          style={{ background: done ? habit.color : "var(--card)", color: done ? "#0a0a0a" : undefined }}
-        >
-          {busy ? spinner : text ?? <Check className="size-4" strokeWidth={3} aria-hidden />}
-        </span>
+        <ProgressRing fraction={fraction} color={habit.color}>
+          <span
+            className="flex size-[38px] items-center justify-center rounded-full text-xs font-bold transition-colors duration-300"
+            style={{ background: done ? habit.color : "var(--card)", color: done ? "#0a0a0a" : undefined }}
+          >
+            {busy ? spinner : text ?? <Check className="size-4 animate-in zoom-in-50 duration-300" strokeWidth={3} aria-hidden />}
+          </span>
+        </ProgressRing>
       </button>
       {checklist && (
         <ChecklistSheet item={item} open={stepsOpen} onOpenChange={setStepsOpen} busy={busy || disabled} onSave={(steps) => void actions.set(0, steps)} />

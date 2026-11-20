@@ -14,18 +14,21 @@ type Props = {
   onDayClick?: (item: TodayItemDto, cell: DayCellDto) => void;
   selected?: boolean;
   disabled?: boolean;
+  /** Posição na lista, para a entrada em cascata. */
+  index?: number;
 };
 
 /** Uma linha do Hoje: nome, sequência, os 7 dias, o texto do dia e o botão de toque. */
-export function TodayRow({ item, date, onOpen, onDayClick, selected = false, disabled = false }: Props) {
+export function TodayRow({ item, date, onOpen, onDayClick, selected = false, disabled = false, index = 0 }: Props) {
   const { habit } = item;
   return (
     <li
       className={cn(
-        "flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-3.5",
+        "flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-3.5 transition-colors duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300",
         !item.due && "border-dashed bg-transparent",
         selected && "border-muted-foreground",
       )}
+      style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline gap-2">
@@ -34,7 +37,9 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
           </button>
           <span className="flex items-center gap-0.5 text-[13px] font-semibold text-muted-foreground" aria-label={`Sequência de ${item.currentStreak} dias`}>
             <Flame className="size-3.5 text-orange-400" aria-hidden />
-            {item.currentStreak}
+            <span key={item.currentStreak} className="inline-block animate-in zoom-in-50 duration-300">
+              {item.currentStreak}
+            </span>
           </span>
         </div>
         <div className="flex gap-1">
@@ -49,7 +54,7 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
             />
           ))}
         </div>
-        <span className="text-[13px] text-muted-foreground">{amountLabel(item)}</span>
+        <span key={amountLabel(item)} className="text-[13px] text-muted-foreground animate-in fade-in duration-300">{amountLabel(item)}</span>
       </div>
       <TapButton item={item} date={date} disabled={disabled} />
     </li>

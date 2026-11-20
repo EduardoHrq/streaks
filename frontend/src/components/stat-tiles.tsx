@@ -14,7 +14,7 @@ export function StatTiles({ stats }: { stats: StatsDto }) {
         <div key={t.label} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
           <t.icon className={`size-[18px] ${t.color}`} aria-hidden />
           <span className="flex items-baseline gap-1">
-            <span className="text-2xl font-bold">{t.value}</span>
+            <span key={t.value} className="text-2xl font-bold animate-in fade-in zoom-in-90 duration-300">{t.value}</span>
             <span className="text-[13px] text-muted-foreground">{t.value === 1 ? "dia" : "dias"}</span>
           </span>
           <span className="text-xs text-muted-foreground">{t.label}</span>

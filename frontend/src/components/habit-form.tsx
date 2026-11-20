@@ -181,7 +181,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               </Button>
             </div>
           ))}
-          <Button type="button" variant="outline" className="h-10 border-dashed" onClick={() => set({ steps: [...form.steps, { title: "" }] })}>
+          <Button type="button" variant="outline" className="h-10 border-dashed" onClick={() => set({ steps: [...form.steps, { title: "" }], required: form.required === form.steps.length ? form.steps.length + 1 : form.required })}>
             Adicionar etapa
           </Button>
           <Counter

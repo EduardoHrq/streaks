@@ -51,8 +51,8 @@ export function TodayScreen({ selectedId = null, disabled = false }: Props) {
 
   const due = data.items.filter((i) => i.due);
   const later = data.items.filter((i) => !i.due);
-  const row = (it: TodayItemDto) => (
-    <TodayRow key={it.habit.id} item={it} date={data.date} onOpen={open} onDayClick={(item, cell) => setFixing({ item, cell })} selected={it.habit.id === selectedId} disabled={disabled} />
+  const row = (it: TodayItemDto, index: number) => (
+    <TodayRow key={it.habit.id} index={index} item={it} date={data.date} onOpen={open} onDayClick={(item, cell) => setFixing({ item, cell })} selected={it.habit.id === selectedId} disabled={disabled} />
   );
 
   return (

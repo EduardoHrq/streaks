@@ -28,6 +28,16 @@ fun Habit.isDoneEntry(entry: Entry): Boolean {
     }
 }
 
+/** "No máximo": o limite só se confirma quando o dia acaba, então hoje fica em andamento. */
+fun Habit.isDailyLimit(): Boolean = kind == HabitKind.QUANTITATIVE && goal.mode == GoalMode.AT_MOST
+
+/** Quanto do limite o registro já usou (0..1), para hoje aparecer em andamento como a Quantidade. */
+fun Habit.limitUsed(entry: Entry): Progress {
+    val target = targetOn(entry.day)
+    if (target.signum() <= 0) return Progress(0, 1.0)
+    return Progress(0, minOf(entry.value.toDouble() / target.toDouble(), 1.0))
+}
+
 /**
  * O teto do valor do dia: a meta ou o limite vigente, quando o hábito não permite extras.
  * Sem teto (null) em hábitos sem quantidade, em ANY_AMOUNT e com [Habit.allowExtra].

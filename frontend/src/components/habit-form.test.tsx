@@ -62,3 +62,14 @@ test("excluir pede confirmação", async () => {
   await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
   expect(deleted).toBe(true);
 });
+
+test("checklist começa exigindo todas as etapas e acompanha as novas", async () => {
+  renderWithClient(<HabitForm onDone={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: /Checklist/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
+  expect(screen.getByText("3 de 3")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Menos etapas exigidas" }));
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
+  expect(screen.getByText("2 de 4")).toBeInTheDocument();
+});

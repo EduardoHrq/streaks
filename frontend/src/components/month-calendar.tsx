@@ -38,7 +38,7 @@ export function MonthCalendar({ habit, ym, cells, weekStart, startedAt, today, o
           <ChevronRight />
         </Button>
       </div>
-      <div className="mx-auto grid w-full max-w-[360px] grid-cols-7 gap-1.5">
+      <div key={ym} className="mx-auto grid w-full max-w-[360px] grid-cols-7 gap-1.5 animate-in fade-in duration-300">
         {weekdayHeader(weekStart).map((w, i) => (
           <span key={i} className="text-center text-[11px] font-semibold text-muted-foreground" aria-hidden>
             {w}

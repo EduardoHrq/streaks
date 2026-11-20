@@ -114,9 +114,25 @@ class DayStateTest {
     }
 
     @Test
-    fun `no maximo com extras acima do limite hoje e DONE`() {
+    fun `no maximo com extras acima do limite fecha o dia como DONE`() {
         val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), allowExtra = true)
-        assertEquals(DayState.DONE, history(h, listOf(Entry(TODAY, n("4")))).cell(TODAY).state)
+        val yesterday = TODAY.minusDays(1)
+        val hist = history(h, listOf(Entry(yesterday, n("4")), Entry(TODAY, n("4"))))
+        assertEquals(DayState.DONE, hist.cell(yesterday).state)
+        assertEquals(DayState.PARTIAL, hist.cell(TODAY).state)
+        assertEquals(1.0, hist.cell(TODAY).progress!!.fraction)
+    }
+
+    @Test
+    fun `no maximo hoje fica em andamento com o limite usado e passado vira DONE`() {
+        val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST))
+        val yesterday = TODAY.minusDays(1)
+        val hist = history(h, listOf(Entry(yesterday, n("1")), Entry(TODAY, n("1"))))
+        val today = hist.cell(TODAY)
+        assertEquals(DayState.PARTIAL, today.state)
+        assertEquals(0, today.progress!!.laps)
+        assertEquals(1.0 / 3, today.progress!!.fraction, 1e-9)
+        assertEquals(DayState.DONE, hist.cell(yesterday).state)
     }
 
     @Test
