@@ -1,0 +1,120 @@
+"use client";
+
+import { Check, Loader2 } from "lucide-react";
+import { useState } from "react";
+import type { DayCellDto, TodayItemDto } from "@/api/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { formatAmount, habitType } from "@/lib/habit-labels";
+import { ChecklistSheet } from "./checklist-sheet";
+import { useEntryActions } from "./use-entry-actions";
+
+type Props = { item: TodayItemDto; date: string; disabled?: boolean };
+
+/** Quanto do anel pintar: cheio no DONE, a fração no PARCIAL, vazio no resto. Só desenho. */
+function ringDegrees(cell: DayCellDto): number {
+  if (cell.state === "DONE") return 360;
+  if (cell.state === "PARTIAL") return Math.round((cell.fraction ?? 0) * 360);
+  return 0;
+}
+
+/** O botão de um toque de cada hábito, que escolhe a ação pelo tipo. */
+export function TapButton({ item, date, disabled = false }: Props) {
+  const { habit, cell } = item;
+  const type = habitType(habit);
+  const actions = useEntryActions(habit.id, date);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const busy = actions.busy;
+  const spinner = <Loader2 className="size-5 animate-spin" aria-hidden />;
+
+  if (type === "avoid") {
+    const relapsed = cell.state === "RELAPSE";
+    return (
+      <>
+        <Button
+          variant="secondary"
+          className="h-11 shrink-0 px-4"
+          aria-busy={busy}
+          disabled={disabled || busy}
+          onClick={() => (relapsed ? void actions.clear() : setConfirmOpen(true))}
+        >
+          {busy ? spinner : relapsed ? "Desfazer" : "Recaí"}
+        </Button>
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Registrar uma recaída hoje?</AlertDialogTitle>
+              <AlertDialogDescription>{`A sequência de ${item.currentStreak} dias volta a zero.`}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void actions.set(1)}>Registrar</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    );
+  }
+
+  if (type === "yesno") {
+    const done = cell.state === "DONE";
+    return (
+      <button
+        type="button"
+        aria-label={done ? `Desmarcar ${habit.name}` : `Marcar ${habit.name} como feito`}
+        aria-busy={busy}
+        disabled={disabled || busy}
+        onClick={() => void (done ? actions.clear() : actions.set(1))}
+        className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 disabled:opacity-60"
+        style={{ borderColor: habit.color, background: done ? habit.color : "transparent" }}
+      >
+        {busy ? spinner : <Check className="size-5" strokeWidth={2.5} style={{ color: done ? "#0a0a0a" : "#525252" }} aria-hidden />}
+      </button>
+    );
+  }
+
+  const deg = ringDegrees(cell);
+  const done = cell.state === "DONE";
+  const checklist = type === "checklist";
+  const unit = habit.goal.unit ? ` ${habit.goal.unit}` : "";
+  const label = checklist ? `Abrir etapas de ${habit.name}` : `Somar ${formatAmount(habit.goal.increment ?? 1)}${unit} em ${habit.name}`;
+  const text = checklist
+    ? `${cell.checkedSteps.length}/${habit.checklist?.steps.length ?? 0}`
+    : done && !item.canIncrement
+      ? null
+      : `+${formatAmount(habit.goal.increment ?? 1)}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-busy={busy}
+        disabled={disabled || busy || (!checklist && !item.canIncrement)}
+        onClick={() => (checklist ? setStepsOpen(true) : void actions.increment())}
+        className="flex size-12 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed"
+        style={{ background: `conic-gradient(${habit.color} ${deg}deg, var(--secondary) 0deg)` }}
+      >
+        <span
+          className="flex size-[38px] items-center justify-center rounded-full text-xs font-bold"
+          style={{ background: done ? habit.color : "var(--card)", color: done ? "#0a0a0a" : undefined }}
+        >
+          {busy ? spinner : text ?? <Check className="size-4" strokeWidth={3} aria-hidden />}
+        </span>
+      </button>
+      {checklist && (
+        <ChecklistSheet item={item} open={stepsOpen} onOpenChange={setStepsOpen} busy={busy || disabled} onSave={(steps) => void actions.set(0, steps)} />
+      )}
+    </>
+  );
+}

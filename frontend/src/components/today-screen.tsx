@@ -1,0 +1,94 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { DayCellDto, TodayItemDto } from "@/api/types";
+import { useToday } from "@/api/queries";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatLongDate } from "@/lib/dates";
+import { WIDE } from "@/lib/use-media";
+import { TodayRow } from "./today-row";
+
+type Props = {
+  selectedId?: string | null;
+  onDayClick?: (item: TodayItemDto, cell: DayCellDto) => void;
+  disabled?: boolean;
+};
+
+/** A tela Hoje: o que é devido hoje, depois o que está fora de hoje. */
+export function TodayScreen({ selectedId = null, onDayClick, disabled = false }: Props) {
+  const router = useRouter();
+  const { data, isPending, isError, refetch } = useToday();
+
+  const open = (id: string) => {
+    const wide = window.matchMedia(WIDE).matches;
+    router.push(wide ? `/?habito=${id}` : `/habito?id=${id}`);
+  };
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-2 p-4" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-24 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="flex flex-col items-start gap-3 p-6">
+        <p className="text-muted-foreground">Não foi possível carregar o Hoje.</p>
+        <Button variant="outline" onClick={() => void refetch()}>
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
+
+  const due = data.items.filter((i) => i.due);
+  const later = data.items.filter((i) => !i.due);
+  const row = (it: TodayItemDto) => (
+    <TodayRow key={it.habit.id} item={it} date={data.date} onOpen={open} onDayClick={onDayClick} selected={it.habit.id === selectedId} disabled={disabled} />
+  );
+
+  return (
+    <section className="flex flex-col gap-2 px-4 pt-6 md:px-0">
+      <div className="flex items-end justify-between gap-3 px-1 pb-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-sm text-muted-foreground">{formatLongDate(data.date)}</span>
+          <h1 className="text-3xl font-bold tracking-tight">Hoje</h1>
+        </div>
+        <Button variant="outline" size="icon" className="size-11 md:hidden" asChild>
+          <Link href="/habito/novo" aria-label="Novo hábito">
+            <Plus />
+          </Link>
+        </Button>
+      </div>
+
+      {data.items.length === 0 ? (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-6">
+          <p className="text-muted-foreground">Nenhum hábito ainda.</p>
+          <Button asChild>
+            <Link href="/habito/novo">Criar o primeiro hábito</Link>
+          </Button>
+        </div>
+      ) : (
+        <>
+          <ul aria-label="Hábitos de hoje" className="flex flex-col gap-2">
+            {due.map(row)}
+          </ul>
+          {later.length > 0 && (
+            <>
+              <h2 className="mt-4 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Fora de hoje</h2>
+              <ul aria-label="Fora de hoje" className="flex flex-col gap-2">
+                {later.map(row)}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
