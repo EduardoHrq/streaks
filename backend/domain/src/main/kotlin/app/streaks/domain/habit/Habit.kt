@@ -20,12 +20,18 @@ data class Habit(
     val createdOn: LocalDate,
     val archivedAt: Instant?,
     val version: Long,
+    val description: String = "",
+    val allowExtra: Boolean = false,
 ) {
     init {
         check(name.isNotBlank() && name.length <= 80, "name", ErrorCode.HABIT_NAME_LENGTH) { "name must be 1..80 chars" }
         check(category.length <= 40, "category", ErrorCode.HABIT_CATEGORY_LENGTH) { "category too long" }
         check(checklist == null || kind == HabitKind.POSITIVE, "checklist", ErrorCode.HABIT_CHECKLIST_KIND) { "checklist only for POSITIVE habits" }
         check(kind != HabitKind.NEGATIVE || goal == Goal.SINGLE, "goal", ErrorCode.HABIT_NEGATIVE_GOAL) { "NEGATIVE habits have no goal" }
+        check(description.length <= 500, "description", ErrorCode.HABIT_DESCRIPTION_LENGTH) { "description too long" }
+        check(!allowExtra || (kind == HabitKind.QUANTITATIVE && goal.mode != GoalMode.ANY_AMOUNT), "allowExtra", ErrorCode.HABIT_ALLOW_EXTRA_MODE) {
+            "allowExtra only for QUANTITATIVE habits with REACH or AT_MOST"
+        }
     }
 
     fun changeTarget(newTarget: BigDecimal, effectiveFrom: LocalDate): Habit {
@@ -50,6 +56,8 @@ data class Habit(
             checklist: Checklist?,
             sortOrder: Int,
             createdOn: LocalDate,
+            description: String = "",
+            allowExtra: Boolean = false,
         ): Habit = Habit(
             id = id,
             userId = userId,
@@ -66,6 +74,8 @@ data class Habit(
             createdOn = createdOn,
             archivedAt = null,
             version = 0,
+            description = description.trim(),
+            allowExtra = allowExtra,
         )
     }
 }

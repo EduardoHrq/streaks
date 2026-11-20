@@ -35,7 +35,9 @@ fun command(
     schedule: Schedule = Schedule.Daily,
     goal: Goal = Goal.SINGLE,
     checklistTitles: List<String>? = null,
-) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistTitles, null)
+    description: String = "",
+    allowExtra: Boolean = false,
+) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistTitles, null, description, allowExtra)
 
 fun quantity(target: String, increment: String = "1") = Goal(n(target), "ml", n(increment), GoalMode.REACH)
 

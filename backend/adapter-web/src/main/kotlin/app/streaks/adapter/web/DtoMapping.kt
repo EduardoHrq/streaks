@@ -72,6 +72,8 @@ fun HabitRequest.toCommand(): HabitCommand {
         goal = goal,
         checklistTitles = checklist?.steps?.map { it.title },
         checklistRequired = checklist?.required,
+        description = description,
+        allowExtra = allowExtra,
     )
 }
 
@@ -88,6 +90,8 @@ fun Habit.toDto() = HabitDto(
     sortOrder = sortOrder,
     version = version,
     archived = archivedAt != null,
+    description = description,
+    allowExtra = allowExtra,
 )
 
 fun DayCell.toDto() = DayCellDto(date, state.name, progress?.laps, progress?.fraction, value)

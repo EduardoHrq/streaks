@@ -60,6 +60,16 @@ class HabitApiTest {
     }
 
     @Test
+    fun `cria com descricao e allowExtra e devolve no GET`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val body = WATER.replace("\"name\":\"Água\"", "\"name\":\"Água\",\"description\":\"Uma garrafa de manhã\",\"allowExtra\":true")
+        val id = createHabit(cookie, body)
+        asUser(cookie).get("/api/habits/$id").then().statusCode(200)
+            .body("description", equalTo("Uma garrafa de manhã"))
+            .body("allowExtra", equalTo(true))
+    }
+
+    @Test
     fun `nome vazio da 422 com campo`() {
         val cookie = loginCookie(newUser(users, hasher))
         asUser(cookie).body(WATER.replace("\"Água\"", "\"\"")).post("/api/habits")

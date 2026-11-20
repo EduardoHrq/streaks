@@ -45,11 +45,11 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         ds.update(
             """INSERT INTO habits (id, user_id, name, icon, color, category, kind, sort_order, schedule_type,
                schedule_params, goal_target, goal_unit, goal_increment, goal_mode, checklist_required, created_on,
-               archived_at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               archived_at, version, description, allow_extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             habit.id.value, habit.userId.value, habit.name, habit.icon, habit.color, habit.category, habit.kind.name,
             habit.sortOrder, type, params, habit.goal.target, habit.goal.unit, habit.goal.increment,
             habit.goal.mode.name, habit.checklist?.required, habit.createdOn,
-            habit.archivedAt?.let { Timestamp.from(it) }, habit.version,
+            habit.archivedAt?.let { Timestamp.from(it) }, habit.version, habit.description, habit.allowExtra,
         )
         writeChildren(habit)
     }
@@ -59,11 +59,12 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         val changed = ds.update(
             """UPDATE habits SET name = ?, icon = ?, color = ?, category = ?, kind = ?, sort_order = ?,
                schedule_type = ?, schedule_params = ?::jsonb, goal_target = ?, goal_unit = ?, goal_increment = ?,
-               goal_mode = ?, checklist_required = ?, archived_at = ?, version = version + 1
+               goal_mode = ?, checklist_required = ?, archived_at = ?, description = ?, allow_extra = ?,
+               version = version + 1
                WHERE id = ? AND user_id = ? AND version = ?""",
             habit.name, habit.icon, habit.color, habit.category, habit.kind.name, habit.sortOrder, type, params,
             habit.goal.target, habit.goal.unit, habit.goal.increment, habit.goal.mode.name,
-            habit.checklist?.required, habit.archivedAt?.let { Timestamp.from(it) },
+            habit.checklist?.required, habit.archivedAt?.let { Timestamp.from(it) }, habit.description, habit.allowExtra,
             habit.id.value, habit.userId.value, habit.version,
         )
         if (changed == 0) {
@@ -139,12 +140,15 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         val createdOn = rs.date("created_on")
         val archivedAt = rs.getTimestamp("archived_at")?.toInstant()
         val version = rs.getLong("version")
+        val description: String = rs.getString("description")
+        val allowExtra = rs.getBoolean("allow_extra")
 
         fun toHabit(steps: List<Substep>?, history: List<GoalChange>) = Habit(
             id = HabitId(id), userId = UserId(userId), name = name, icon = icon, color = color,
             category = category, kind = kind, schedule = schedule, goal = goal,
             checklist = steps?.let { Checklist(it, required) }, goalHistory = history, sortOrder = sortOrder,
             createdOn = createdOn, archivedAt = archivedAt, version = version,
+            description = description, allowExtra = allowExtra,
         )
     }
 

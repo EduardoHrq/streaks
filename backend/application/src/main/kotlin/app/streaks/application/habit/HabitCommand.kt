@@ -18,6 +18,8 @@ data class HabitCommand(
     val goal: Goal,
     val checklistTitles: List<String>?,
     val checklistRequired: Int?,
+    val description: String = "",
+    val allowExtra: Boolean = false,
 ) {
     /** Monta o checklist reaproveitando o id das etapas que mantêm o mesmo título. */
     internal fun checklist(previous: Checklist? = null): Checklist? {

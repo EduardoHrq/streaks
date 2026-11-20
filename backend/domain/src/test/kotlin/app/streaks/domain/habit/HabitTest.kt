@@ -57,6 +57,22 @@ class HabitTest {
     }
 
     @Test
+    fun `descricao com mais de 500 caracteres e recusada`() {
+        invalid("description", ErrorCode.HABIT_DESCRIPTION_LENGTH) { habit(description = "x".repeat(501)) }
+        assertEquals(500, habit(description = "x".repeat(500)).description.length)
+    }
+
+    @Test
+    fun `allowExtra so em quantidade com meta ou limite`() {
+        invalid("allowExtra", ErrorCode.HABIT_ALLOW_EXTRA_MODE) { habit(allowExtra = true) }
+        invalid("allowExtra", ErrorCode.HABIT_ALLOW_EXTRA_MODE) {
+            habit(kind = HabitKind.QUANTITATIVE, goal = quantity("0", GoalMode.ANY_AMOUNT), allowExtra = true)
+        }
+        assertEquals(true, habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), allowExtra = true).allowExtra)
+        assertEquals(true, habit(kind = HabitKind.QUANTITATIVE, goal = quantity("8"), allowExtra = true).allowExtra)
+    }
+
+    @Test
     fun `NEGATIVE ignora a meta recebida`() {
         val h = habit(kind = HabitKind.NEGATIVE, goal = quantity("8"))
         assertEquals(Goal.SINGLE, h.goal)

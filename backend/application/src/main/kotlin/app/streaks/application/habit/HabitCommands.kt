@@ -25,6 +25,8 @@ class CreateHabit(private val habits: HabitRepository, private val clock: Clock)
             checklist = cmd.checklist(),
             sortOrder = habits.list(user.id, includeArchived = true).size,
             createdOn = user.today(clock),
+            description = cmd.description,
+            allowExtra = cmd.allowExtra,
         )
         habits.insert(habit)
         return habit
@@ -49,6 +51,8 @@ class UpdateHabit(private val habits: HabitRepository, private val clock: Clock)
             goal = if (negative) Goal.SINGLE else cmd.goal.copy(target = currentTarget),
             checklist = cmd.checklist(current.checklist),
             version = version,
+            description = cmd.description.trim(),
+            allowExtra = cmd.allowExtra,
         )
         if (!negative && cmd.goal.target.compareTo(currentTarget) != 0) {
             next = next.changeTarget(cmd.goal.target, today)

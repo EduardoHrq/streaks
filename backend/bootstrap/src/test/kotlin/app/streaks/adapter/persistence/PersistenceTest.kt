@@ -75,6 +75,20 @@ class PersistenceTest {
     }
 
     @Test
+    fun `grava e le descricao e allowExtra`() {
+        val user = newUser()
+        val h = Habit.create(HabitId(UUID.randomUUID()), user.id, "Água", "droplet", "#60a5fa", "", HabitKind.QUANTITATIVE,
+            Schedule.Daily, Goal(BigDecimal("2000"), "ml", BigDecimal("250"), GoalMode.REACH), null, 0, d("2026-11-01"),
+            description = "Uma garrafa de manhã", allowExtra = true)
+        habits.insert(h)
+        assertEquals(h, habits.find(user.id, h.id))
+        habits.update(h.copy(description = "", allowExtra = false))
+        val again = habits.find(user.id, h.id)!!
+        assertEquals("", again.description)
+        assertEquals(false, again.allowExtra)
+    }
+
+    @Test
     fun `update com versao errada da conflito`() {
         val user = newUser()
         val h = newHabit(user).also { habits.insert(it) }

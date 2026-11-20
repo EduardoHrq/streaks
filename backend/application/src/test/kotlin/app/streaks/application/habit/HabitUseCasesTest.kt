@@ -35,6 +35,16 @@ class HabitUseCasesTest {
     }
 
     @Test
+    fun `criar e editar guardam descricao e allowExtra`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000"), description = "Uma garrafa", allowExtra = true))
+        assertEquals("Uma garrafa", h.description)
+        assertTrue(h.allowExtra)
+        val edited = u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000"), description = "  Duas  "))
+        assertEquals("Duas", edited.description)
+        assertEquals(false, edited.allowExtra)
+    }
+
+    @Test
     fun `versao velha da conflito`() {
         val h = u.create(me, command())
         u.update(me, h.id, h.version, command("Novo"))

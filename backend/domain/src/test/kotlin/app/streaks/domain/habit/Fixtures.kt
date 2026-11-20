@@ -17,6 +17,8 @@ fun habit(
     checklist: Checklist? = null,
     createdOn: LocalDate = d("2026-11-01"),
     name: String = "Beber água",
+    description: String = "",
+    allowExtra: Boolean = false,
 ): Habit = Habit.create(
     id = HabitId(UUID.randomUUID()),
     userId = USER,
@@ -30,6 +32,8 @@ fun habit(
     checklist = checklist,
     sortOrder = 0,
     createdOn = createdOn,
+    description = description,
+    allowExtra = allowExtra,
 )
 
 fun quantity(target: String, mode: GoalMode = GoalMode.REACH, increment: String = "1") =

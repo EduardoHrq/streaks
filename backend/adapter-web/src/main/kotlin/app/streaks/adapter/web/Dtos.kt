@@ -34,6 +34,8 @@ data class HabitDto(
     val sortOrder: Int,
     val version: Long,
     val archived: Boolean,
+    val description: String,
+    val allowExtra: Boolean,
 )
 
 data class StepRequest(val title: String)
@@ -50,6 +52,8 @@ data class HabitRequest(
     val goal: GoalDto? = null,
     val checklist: ChecklistRequest? = null,
     val version: Long? = null,
+    val description: String = "",
+    val allowExtra: Boolean = false,
 )
 
 data class DayCellDto(val date: LocalDate, val state: String, val laps: Int?, val fraction: Double?, val value: BigDecimal?)
