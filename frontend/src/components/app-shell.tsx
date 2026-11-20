@@ -3,10 +3,11 @@
 import { House, ListChecks, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { setUnauthorizedHandler } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { NewHabitDialog } from "./new-habit-dialog";
 
 const NAV = [
   { href: "/", label: "Hoje", icon: House },
@@ -17,9 +18,10 @@ const NAV = [
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
 /** Barra no topo (desktop) e barra inferior (celular) em volta das telas do app. */
-export function AppShell({ children, onNewHabit }: { children: ReactNode; onNewHabit?: () => void }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     setUnauthorizedHandler(() => router.replace("/login"));
@@ -49,17 +51,9 @@ export function AppShell({ children, onNewHabit }: { children: ReactNode; onNewH
             </nav>
           </div>
           <div className="flex items-center gap-2">
-            {onNewHabit ? (
-              <Button onClick={onNewHabit}>
-                <Plus /> Novo hábito
-              </Button>
-            ) : (
-              <Button asChild>
-                <Link href="/habito/novo">
-                  <Plus /> Novo hábito
-                </Link>
-              </Button>
-            )}
+            <Button onClick={() => setCreating(true)}>
+              <Plus /> Novo hábito
+            </Button>
             <Button variant="outline" size="icon" asChild>
               <Link href="/ajustes" aria-label="Ajustes">
                 <SlidersHorizontal />
@@ -70,6 +64,7 @@ export function AppShell({ children, onNewHabit }: { children: ReactNode; onNewH
       </header>
 
       <div className="flex-1 pb-20 md:pb-0">{children}</div>
+      {creating && <NewHabitDialog onClose={() => setCreating(false)} />}
 
       <nav aria-label="Navegação inferior" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur md:hidden">
         <div className="grid grid-cols-3">
