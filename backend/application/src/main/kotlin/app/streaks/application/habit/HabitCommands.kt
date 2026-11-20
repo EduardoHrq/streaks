@@ -1,11 +1,12 @@
 package app.streaks.application.habit
 
-import app.streaks.application.port.HabitRepository
-import app.streaks.domain.habit.Habit
-import app.streaks.domain.habit.HabitId
-import app.streaks.domain.habit.HabitKind
+import app.streaks.application.shared.require
 import app.streaks.domain.habit.Goal
+import app.streaks.domain.habit.Habit
+import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.targetOn
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.HabitId
 import app.streaks.domain.user.User
 import java.time.Clock
 import java.util.UUID
@@ -63,7 +64,7 @@ class UpdateHabit(private val habits: HabitRepository, private val clock: Clock)
 
 class DeleteHabit(private val habits: HabitRepository) {
     operator fun invoke(user: User, id: HabitId) {
-        if (!habits.delete(user.id, id)) throw app.streaks.domain.habit.DomainError.NotFound("habit")
+        if (!habits.delete(user.id, id)) throw DomainError.NotFound("habit")
     }
 }
 

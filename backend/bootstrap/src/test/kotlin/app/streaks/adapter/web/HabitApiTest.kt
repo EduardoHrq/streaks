@@ -1,12 +1,13 @@
 package app.streaks.adapter.web
 
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.UserRepository
+import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.UserRepository
+import app.streaks.domain.history.stats
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import kotlin.test.Test
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasSize
-import kotlin.test.Test
 
 @QuarkusTest
 class HabitApiTest {

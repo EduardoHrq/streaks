@@ -1,5 +1,7 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.entry.Entry
+import app.streaks.domain.entry.Progress
 import java.math.BigDecimal
 import java.time.LocalDate
 

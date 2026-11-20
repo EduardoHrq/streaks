@@ -1,6 +1,6 @@
 package app.streaks.adapter.web.security
 
-import app.streaks.application.port.PasswordHasher
+import app.streaks.application.user.PasswordHasher
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.ApplicationScoped
 

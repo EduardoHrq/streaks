@@ -1,5 +1,8 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.entry.Entry
+import app.streaks.domain.entry.Progress
+import app.streaks.domain.shared.SubstepId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

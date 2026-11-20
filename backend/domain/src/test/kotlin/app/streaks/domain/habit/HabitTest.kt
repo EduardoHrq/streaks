@@ -1,5 +1,8 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.ErrorCode
+import app.streaks.domain.shared.SubstepId
 import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals

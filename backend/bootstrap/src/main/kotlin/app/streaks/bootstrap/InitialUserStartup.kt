@@ -4,8 +4,8 @@ import app.streaks.application.user.EnsureInitialUser
 import io.quarkus.runtime.StartupEvent
 import jakarta.enterprise.event.Observes
 import jakarta.inject.Singleton
-import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.util.Optional
+import org.eclipse.microprofile.config.inject.ConfigProperty
 
 /** Cria o primeiro usuário a partir de STREAKS_ADMIN_EMAIL / STREAKS_ADMIN_PASSWORD, se o banco estiver vazio. */
 @Singleton

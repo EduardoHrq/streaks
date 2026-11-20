@@ -1,12 +1,14 @@
 package app.streaks.application.habit
 
-import app.streaks.domain.habit.DayState
-import app.streaks.domain.habit.DomainError
-import app.streaks.domain.habit.ErrorCode
+import app.streaks.application.shared.historyOf
+import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.GoalChange
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.targetOn
+import app.streaks.domain.history.DayState
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.ErrorCode
 import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,7 +97,7 @@ class HabitUseCasesTest {
     fun `trocar quantidade por evitar zera a meta`() {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
         val edited = u.update(me, h.id, h.version, command(kind = HabitKind.NEGATIVE, goal = quantity("8")))
-        assertEquals(app.streaks.domain.habit.Goal.SINGLE, edited.goal)
+        assertEquals(Goal.SINGLE, edited.goal)
     }
 
     @Test

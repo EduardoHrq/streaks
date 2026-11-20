@@ -1,5 +1,10 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.entry.Entry
+import app.streaks.domain.history.HabitHistory
+import app.streaks.domain.shared.HabitId
+import app.streaks.domain.shared.SubstepId
+import app.streaks.domain.shared.UserId
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID

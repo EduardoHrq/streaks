@@ -1,14 +1,14 @@
 package app.streaks.adapter.web
 
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.UserRepository
+import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.UserRepository
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import jakarta.inject.Inject
+import kotlin.test.Test
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
-import kotlin.test.Test
 
 @QuarkusTest
 class AuthApiTest {

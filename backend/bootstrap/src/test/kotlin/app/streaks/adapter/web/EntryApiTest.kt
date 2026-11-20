@@ -1,13 +1,17 @@
 package app.streaks.adapter.web
 
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.UserRepository
+import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.UserRepository
+import app.streaks.domain.habit.canIncrement
+import app.streaks.domain.history.currentStreak
+import app.streaks.domain.history.stats
+import app.streaks.domain.history.strength
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
-import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.hasSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasSize
 
 @QuarkusTest
 class EntryApiTest {

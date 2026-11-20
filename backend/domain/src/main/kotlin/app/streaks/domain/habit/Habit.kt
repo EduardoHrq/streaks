@@ -1,5 +1,9 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.shared.ErrorCode
+import app.streaks.domain.shared.HabitId
+import app.streaks.domain.shared.UserId
+import app.streaks.domain.shared.check
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate

@@ -1,8 +1,8 @@
 package app.streaks.adapter.web.security
 
-import app.streaks.adapter.web.AuthResource
-import app.streaks.application.port.TokenIssuer
-import app.streaks.domain.habit.UserId
+import app.streaks.adapter.web.user.AuthResource
+import app.streaks.application.user.TokenIssuer
+import app.streaks.domain.shared.UserId
 import io.smallrye.jwt.build.Jwt
 import jakarta.enterprise.context.ApplicationScoped
 import java.time.Duration

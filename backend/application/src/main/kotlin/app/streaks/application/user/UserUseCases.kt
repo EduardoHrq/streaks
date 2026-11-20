@@ -1,11 +1,8 @@
 package app.streaks.application.user
 
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.TokenIssuer
-import app.streaks.application.port.UserRepository
-import app.streaks.domain.habit.DomainError
-import app.streaks.domain.habit.ErrorCode
-import app.streaks.domain.habit.UserId
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.ErrorCode
+import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import java.time.DateTimeException
 import java.time.DayOfWeek

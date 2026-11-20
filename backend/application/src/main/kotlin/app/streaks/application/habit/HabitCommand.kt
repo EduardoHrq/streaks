@@ -1,13 +1,13 @@
 package app.streaks.application.habit
 
 import app.streaks.domain.habit.Checklist
-import app.streaks.domain.habit.DomainError
-import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.Substep
-import app.streaks.domain.habit.SubstepId
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.ErrorCode
+import app.streaks.domain.shared.SubstepId
 import java.util.UUID
 
 /** Uma etapa como chega do formulário: com [id] é uma etapa existente (talvez renomeada), sem [id] é nova. */

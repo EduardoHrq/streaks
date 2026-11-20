@@ -1,5 +1,9 @@
 package app.streaks.domain.habit
 
+import app.streaks.domain.shared.ErrorCode
+import app.streaks.domain.shared.SubstepId
+import app.streaks.domain.shared.check
+
 data class Substep(val id: SubstepId, val title: String) {
     init { check(title.isNotBlank() && title.length <= 80, "checklist.steps", ErrorCode.CHECKLIST_STEP_TITLE) { "step title must be 1..80 chars" } }
 }

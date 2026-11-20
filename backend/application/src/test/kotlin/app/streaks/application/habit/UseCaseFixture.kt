@@ -1,13 +1,20 @@
 package app.streaks.application.habit
 
+import app.streaks.application.entry.DeleteEntry
+import app.streaks.application.entry.IncrementEntry
+import app.streaks.application.entry.SetEntry
 import app.streaks.application.fakes.InMemoryEntryRepository
 import app.streaks.application.fakes.InMemoryHabitRepository
 import app.streaks.application.fakes.InMemoryIdempotencyStore
+import app.streaks.application.shared.historyOf
+import app.streaks.application.today.GetHabitHistory
+import app.streaks.application.today.GetHabitStats
+import app.streaks.application.today.GetToday
 import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.GoalMode
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
-import app.streaks.domain.habit.UserId
+import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import java.math.BigDecimal
 import java.time.Clock

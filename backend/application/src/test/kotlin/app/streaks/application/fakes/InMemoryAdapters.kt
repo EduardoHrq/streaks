@@ -1,16 +1,17 @@
 package app.streaks.application.fakes
 
-import app.streaks.application.port.EntryRepository
-import app.streaks.application.port.HabitRepository
-import app.streaks.application.port.IdempotencyStore
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.TokenIssuer
-import app.streaks.application.port.UserRepository
-import app.streaks.domain.habit.DomainError
-import app.streaks.domain.habit.Entry
+import app.streaks.application.entry.EntryRepository
+import app.streaks.application.entry.IdempotencyStore
+import app.streaks.application.habit.HabitRepository
+import app.streaks.application.habit.user
+import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.TokenIssuer
+import app.streaks.application.user.UserRepository
+import app.streaks.domain.entry.Entry
 import app.streaks.domain.habit.Habit
-import app.streaks.domain.habit.HabitId
-import app.streaks.domain.habit.UserId
+import app.streaks.domain.shared.DomainError
+import app.streaks.domain.shared.HabitId
+import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import java.math.BigDecimal
 import java.time.LocalDate

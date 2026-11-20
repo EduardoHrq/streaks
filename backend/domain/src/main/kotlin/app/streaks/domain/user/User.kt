@@ -1,6 +1,6 @@
 package app.streaks.domain.user
 
-import app.streaks.domain.habit.UserId
+import app.streaks.domain.shared.UserId
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate

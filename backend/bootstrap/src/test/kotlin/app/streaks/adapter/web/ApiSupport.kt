@@ -1,8 +1,8 @@
 package app.streaks.adapter.web
 
-import app.streaks.application.port.PasswordHasher
-import app.streaks.application.port.UserRepository
-import app.streaks.domain.habit.UserId
+import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.UserRepository
+import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType

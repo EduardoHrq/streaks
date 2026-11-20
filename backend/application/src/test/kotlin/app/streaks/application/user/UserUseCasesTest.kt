@@ -3,7 +3,7 @@ package app.streaks.application.user
 import app.streaks.application.fakes.FixedTokenIssuer
 import app.streaks.application.fakes.InMemoryUserRepository
 import app.streaks.application.fakes.PlainPasswordHasher
-import app.streaks.domain.habit.DomainError
+import app.streaks.domain.shared.DomainError
 import java.time.DayOfWeek
 import java.time.ZoneId
 import kotlin.test.Test
