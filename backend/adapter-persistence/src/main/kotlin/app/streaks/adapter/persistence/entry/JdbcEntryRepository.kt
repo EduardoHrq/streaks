@@ -28,6 +28,9 @@ import javax.sql.DataSource
 @Timeout(2000)
 class JdbcEntryRepository(private val ds: DataSource) : EntryRepository {
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun list(user: UserId, habit: HabitId, from: LocalDate?, to: LocalDate?): List<Entry> = ds.query(
         """SELECT $COLUMNS FROM entries e JOIN habits h ON h.id = e.habit_id
@@ -37,6 +40,9 @@ class JdbcEntryRepository(private val ds: DataSource) : EntryRepository {
         habit.value, user.value, from, from, to, to, map = ::map,
     )
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun listForHabits(user: UserId, habits: Collection<HabitId>): Map<HabitId, List<Entry>> {
         if (habits.isEmpty()) return emptyMap()

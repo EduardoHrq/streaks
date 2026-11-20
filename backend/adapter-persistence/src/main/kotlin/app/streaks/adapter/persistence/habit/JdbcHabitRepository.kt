@@ -35,10 +35,16 @@ import org.eclipse.microprofile.faulttolerance.Timeout
 class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : HabitRepository {
     private val schedules = ScheduleJson(mapper)
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun find(user: UserId, id: HabitId): Habit? =
         load("SELECT $HABIT_COLUMNS FROM habits WHERE id = ? AND user_id = ?", id.value, user.value).firstOrNull()
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun list(user: UserId, includeArchived: Boolean): List<Habit> = load(
         "SELECT $HABIT_COLUMNS FROM habits WHERE user_id = ? " +

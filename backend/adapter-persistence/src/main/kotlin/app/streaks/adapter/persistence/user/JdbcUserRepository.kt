@@ -21,10 +21,16 @@ import org.eclipse.microprofile.faulttolerance.Timeout
 @Timeout(2000)
 class JdbcUserRepository(private val ds: DataSource) : UserRepository {
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun findByEmail(email: String): User? =
         ds.query("SELECT $COLUMNS FROM users WHERE email = ?", email.lowercase(), map = ::map).firstOrNull()
 
+    // Leitura sem transação própria (junta-se a uma que já exista): assim a nova tentativa não cai
+    // numa transação que o Postgres já abortou depois do primeiro erro.
+    @Transactional(Transactional.TxType.SUPPORTS)
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun find(id: UserId): User? =
         ds.query("SELECT $COLUMNS FROM users WHERE id = ?", id.value, map = ::map).firstOrNull()
