@@ -10,7 +10,7 @@ interface EntryRepository {
     fun listForHabits(habits: Collection<HabitId>): Map<HabitId, List<Entry>>
     fun put(habit: HabitId, entry: Entry)
 
-    /** Soma [by] ao valor do dia de forma atômica (cria o registro se não existir). */
-    fun increment(habit: HabitId, day: LocalDate, by: BigDecimal): Entry
+    /** Soma [by] ao valor do dia de forma atômica (cria o registro se não existir), sem passar de [cap] quando houver. */
+    fun increment(habit: HabitId, day: LocalDate, by: BigDecimal, cap: BigDecimal?): Entry
     fun delete(habit: HabitId, day: LocalDate): Boolean
 }

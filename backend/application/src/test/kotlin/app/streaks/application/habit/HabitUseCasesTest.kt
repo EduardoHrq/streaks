@@ -54,7 +54,7 @@ class HabitUseCasesTest {
     @Test
     fun `mudar a meta preserva o passado`() {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("8")))
-        u.setEntry(me, h.id, d("2026-11-18"), n("9"), emptySet())
+        u.setEntry(me, h.id, d("2026-11-18"), n("8"), emptySet())
         val edited = u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("10")))
         assertEquals(listOf(GoalChange(d("2026-11-19"), n("10"), n("8"))), edited.goalHistory)
         val cells = u.historyOf(me, h.id, d("2026-11-18"), d("2026-11-18"))

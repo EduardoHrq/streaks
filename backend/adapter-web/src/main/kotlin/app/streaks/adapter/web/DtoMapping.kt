@@ -96,11 +96,11 @@ fun Habit.toDto() = HabitDto(
 
 fun DayCell.toDto() = DayCellDto(date, state.name, progress?.laps, progress?.fraction, value)
 
-fun DayView.toDto() = DayViewDto(habitId.value.toString(), cell.toDto(), currentStreak)
+fun DayView.toDto() = DayViewDto(habitId.value.toString(), cell.toDto(), currentStreak, canIncrement)
 
 fun TodayView.toDto() = TodayDto(
     date,
-    items.map { TodayItemDto(it.habit.toDto(), it.cell.toDto(), it.due, it.currentStreak, it.checkedSteps.map { s -> s.value }) },
+    items.map { TodayItemDto(it.habit.toDto(), it.cell.toDto(), it.due, it.currentStreak, it.checkedSteps.map { s -> s.value }, it.canIncrement) },
 )
 
 fun Totals.toDto() = TotalsDto(doneDays, dueDays, amount, rate)

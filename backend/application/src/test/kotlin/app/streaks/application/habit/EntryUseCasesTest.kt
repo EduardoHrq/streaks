@@ -2,6 +2,7 @@ package app.streaks.application.habit
 
 import app.streaks.domain.habit.DayState
 import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.SubstepId
 import kotlin.test.Test
@@ -67,5 +68,47 @@ class EntryUseCasesTest {
         val h = u.create(me, command())
         u.setEntry(me, h.id, d("2026-11-19"), n("1"), emptySet())
         assertEquals(DayState.TODAY_PENDING, u.deleteEntry(me, h.id, d("2026-11-19")).cell.state)
+    }
+
+    @Test
+    fun `incremento que passaria da meta grava a meta`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("1900", "250")))
+        u.setEntry(me, h.id, d("2026-11-19"), n("1750"), emptySet())
+        u.increment(me, h.id, d("2026-11-19"), "k1")
+        assertEquals(0, n("1900").compareTo(u.entries.list(h.id).single().value))
+    }
+
+    @Test
+    fun `incremento com a meta batida e recusado`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
+        u.setEntry(me, h.id, d("2026-11-19"), n("2000"), emptySet())
+        val error = assertFailsWith<DomainError.Invalid> { u.increment(me, h.id, d("2026-11-19"), "k1") }
+        assertEquals(ErrorCode.ENTRY_LIMIT_REACHED, error.code)
+        assertEquals(0, n("2000").compareTo(u.entries.list(h.id).single().value))
+    }
+
+    @Test
+    fun `PUT acima da meta sem extras e recusado`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
+        val error = assertFailsWith<DomainError.Invalid> { u.setEntry(me, h.id, d("2026-11-19"), n("2100"), emptySet()) }
+        assertEquals("value", error.field)
+        assertEquals(ErrorCode.ENTRY_LIMIT_REACHED, error.code)
+    }
+
+    @Test
+    fun `com extras passa da meta`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250"), allowExtra = true))
+        u.setEntry(me, h.id, d("2026-11-19"), n("2100"), emptySet())
+        val view = u.increment(me, h.id, d("2026-11-19"), "k1")
+        assertEquals(0, n("2350").compareTo(view.cell.value))
+        assertTrue(view.canIncrement)
+    }
+
+    @Test
+    fun `DayView e Hoje trazem canIncrement`() {
+        val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
+        assertTrue(u.setEntry(me, h.id, d("2026-11-19"), n("1000"), emptySet()).canIncrement)
+        assertEquals(false, u.setEntry(me, h.id, d("2026-11-19"), n("2000"), emptySet()).canIncrement)
+        assertEquals(false, u.today(me).items.single().canIncrement)
     }
 }

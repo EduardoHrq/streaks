@@ -33,6 +33,34 @@ class CompletionTest {
     }
 
     @Test
+    fun `no maximo com extras 4 de 3 e feito`() {
+        val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), allowExtra = true)
+        assertTrue(h.isDoneEntry(entry("4")))
+        assertEquals(Progress.DONE, h.progressOf(entry("4")))
+    }
+
+    @Test
+    fun `no maximo sem extras 4 de 3 nao e feito`() {
+        val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST))
+        assertFalse(h.isDoneEntry(entry("4")))
+    }
+
+    @Test
+    fun `canIncrement e capOn`() {
+        val q = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("8"))
+        assertTrue(q.canIncrement(null, day))
+        assertTrue(q.canIncrement(entry("7"), day))
+        assertFalse(q.canIncrement(entry("8"), day))
+        assertEquals(n("8"), q.capOn(day))
+        val extra = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("8"), allowExtra = true)
+        assertTrue(extra.canIncrement(entry("8"), day))
+        assertEquals(null, extra.capOn(day))
+        assertFalse(habit().canIncrement(null, day))
+        assertTrue(habit(kind = HabitKind.QUANTITATIVE, goal = quantity("0", GoalMode.ANY_AMOUNT)).canIncrement(entry("100"), day))
+        assertFalse(habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST)).canIncrement(entry("3"), day))
+    }
+
+    @Test
     fun `AT_MOST meta 2`() {
         val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("2", GoalMode.AT_MOST))
         assertTrue(h.isDoneEntry(entry("1")))

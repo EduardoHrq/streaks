@@ -8,6 +8,7 @@ import app.streaks.domain.habit.Entry
 import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.SubstepId
+import app.streaks.domain.habit.capOn
 import app.streaks.domain.habit.isStorableAmount
 import app.streaks.domain.user.User
 import java.math.BigDecimal
@@ -23,6 +24,9 @@ class SetEntry(private val habits: HabitRepository, private val entries: EntryRe
         }
         val known = habit.checklist?.steps?.map { it.id }?.toSet().orEmpty()
         if (!known.containsAll(steps)) throw DomainError.Invalid("steps", ErrorCode.ENTRY_STEPS_UNKNOWN, "unknown step")
+        habit.capOn(day)?.let { cap ->
+            if (value > cap) throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "above the goal or limit")
+        }
         if (value.signum() == 0 && steps.isEmpty()) {
             entries.delete(habit.id, day)
         } else {
@@ -48,7 +52,12 @@ class IncrementEntry(
             user.id,
             idempotencyKey,
             action = {
-                entries.increment(habit.id, day, habit.goal.increment)
+                val cap = habit.capOn(day)
+                val current = entries.list(habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
+                if (cap != null && current >= cap) {
+                    throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "goal or limit already reached")
+                }
+                entries.increment(habit.id, day, habit.goal.increment, cap)
                 entries.dayView(habit, day, user, clock)
             },
             replay = { entries.dayView(habit, day, user, clock) },

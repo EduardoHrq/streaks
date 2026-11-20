@@ -39,9 +39,11 @@ class InMemoryEntryRepository : EntryRepository {
     override fun listForHabits(habits: Collection<HabitId>) = habits.associateWith { list(it) }
     override fun put(habit: HabitId, entry: Entry) { items[habit to entry.day] = entry }
     @Synchronized
-    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal): Entry {
+    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal, cap: BigDecimal?): Entry {
         val current = items[habit to day]
-        return (current?.copy(value = current.value + by) ?: Entry(day, by)).also { items[habit to day] = it }
+        val sum = (current?.value ?: BigDecimal.ZERO) + by
+        val value = if (cap != null) sum.min(cap) else sum
+        return (current?.copy(value = value) ?: Entry(day, value)).also { items[habit to day] = it }
     }
     override fun delete(habit: HabitId, day: LocalDate) = items.remove(habit to day) != null
 }

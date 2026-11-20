@@ -46,11 +46,12 @@ class JdbcEntryRepository(private val ds: DataSource) : EntryRepository {
         )
     }
 
-    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal): Entry = ds.query(
-        """INSERT INTO entries (habit_id, day, value) VALUES (?, ?, ?)
-           ON CONFLICT (habit_id, day) DO UPDATE SET value = entries.value + EXCLUDED.value, logged_at = now()
+    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal, cap: BigDecimal?): Entry = ds.query(
+        """INSERT INTO entries (habit_id, day, value) VALUES (?, ?, LEAST(?::numeric, COALESCE(?::numeric, ?::numeric)))
+           ON CONFLICT (habit_id, day) DO UPDATE
+           SET value = LEAST(entries.value + ?::numeric, COALESCE(?::numeric, entries.value + ?::numeric)), logged_at = now()
            RETURNING *""",
-        habit.value, day, by, map = ::map,
+        habit.value, day, by, cap, by, by, cap, by, map = ::map,
     ).single()
 
     override fun delete(habit: HabitId, day: LocalDate): Boolean =

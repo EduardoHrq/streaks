@@ -14,6 +14,7 @@ data class TodayItem(
     val due: Boolean,
     val currentStreak: Int,
     val checkedSteps: Set<SubstepId>,
+    val canIncrement: Boolean,
 )
 
-data class DayView(val habitId: HabitId, val cell: DayCell, val currentStreak: Int)
+data class DayView(val habitId: HabitId, val cell: DayCell, val currentStreak: Int, val canIncrement: Boolean)

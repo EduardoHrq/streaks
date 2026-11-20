@@ -112,4 +112,10 @@ class DayStateTest {
         assertEquals(false, history(habit(schedule = Schedule.TimesPerWeek(1)), done("2026-11-16")).isDueToday())
         assertEquals(true, history(habit(schedule = Schedule.TimesPerWeek(1)), done("2026-11-16", "2026-11-19")).isDueToday())
     }
+
+    @Test
+    fun `no maximo com extras acima do limite hoje e DONE`() {
+        val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), allowExtra = true)
+        assertEquals(DayState.DONE, history(h, listOf(Entry(TODAY, n("4")))).cell(TODAY).state)
+    }
 }

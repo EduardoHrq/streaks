@@ -64,11 +64,12 @@ data class TodayItemDto(
     val due: Boolean,
     val currentStreak: Int,
     val checkedSteps: List<String>,
+    val canIncrement: Boolean,
 )
 
 data class TodayDto(val date: LocalDate, val items: List<TodayItemDto>)
 
-data class DayViewDto(val habitId: String, val cell: DayCellDto, val currentStreak: Int)
+data class DayViewDto(val habitId: String, val cell: DayCellDto, val currentStreak: Int, val canIncrement: Boolean)
 
 data class TotalsDto(val doneDays: Int, val dueDays: Int, val amount: BigDecimal, val rate: Double)
 

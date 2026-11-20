@@ -113,10 +113,21 @@ class PersistenceTest {
         val h = newHabit(user, kind = HabitKind.QUANTITATIVE, goal = Goal(BigDecimal("8"), "", BigDecimal.ONE, GoalMode.REACH))
             .also { habits.insert(it) }
         val pool = Executors.newFixedThreadPool(8)
-        repeat(20) { pool.submit { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE) } }
+        repeat(20) { pool.submit { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE, null) } }
         pool.shutdown()
         assertTrue(pool.awaitTermination(30, TimeUnit.SECONDS))
         assertEquals(0, BigDecimal("20").compareTo(entries.list(h.id).single().value))
+    }
+
+    @Test
+    fun `increment com cap nao passa do cap`() {
+        val user = newUser()
+        val h = newHabit(user, kind = HabitKind.QUANTITATIVE, goal = Goal(BigDecimal("2000"), "ml", BigDecimal("250"), GoalMode.REACH))
+            .also { habits.insert(it) }
+        repeat(10) { entries.increment(h.id, d("2026-11-19"), BigDecimal("250"), BigDecimal("1900")) }
+        assertEquals(0, BigDecimal("1900").compareTo(entries.list(h.id).single().value))
+        entries.increment(h.id, d("2026-11-18"), BigDecimal("2500"), BigDecimal("1900"))
+        assertEquals(0, BigDecimal("1900").compareTo(entries.list(h.id).first().value))
     }
 
     @Test
@@ -150,7 +161,7 @@ class PersistenceTest {
         repeat(10) {
             pool.submit {
                 idempotency.once(user.id, "same",
-                    action = { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE) },
+                    action = { entries.increment(h.id, d("2026-11-19"), BigDecimal.ONE, null) },
                     replay = { entries.list(h.id).single() })
             }
         }

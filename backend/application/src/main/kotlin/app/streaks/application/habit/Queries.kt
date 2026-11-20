@@ -7,6 +7,7 @@ import app.streaks.domain.habit.DomainError
 import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.HabitStats
+import app.streaks.domain.habit.canIncrement
 import app.streaks.domain.habit.currentStreak
 import app.streaks.domain.habit.stats
 import app.streaks.domain.user.User
@@ -27,6 +28,7 @@ class GetToday(private val habits: HabitRepository, private val entries: EntryRe
                 due = history.isDueToday(),
                 currentStreak = history.currentStreak(),
                 checkedSteps = history.entryOn(today)?.steps.orEmpty(),
+                canIncrement = habit.canIncrement(history.entryOn(today), today),
             )
         }.sortedWith(compareBy({ !it.due }, { it.habit.sortOrder }))
         return TodayView(today, items)

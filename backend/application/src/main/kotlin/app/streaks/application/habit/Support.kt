@@ -7,6 +7,7 @@ import app.streaks.domain.habit.Entry
 import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitHistory
 import app.streaks.domain.habit.HabitId
+import app.streaks.domain.habit.canIncrement
 import app.streaks.domain.habit.currentStreak
 import app.streaks.domain.user.User
 import java.time.Clock
@@ -20,7 +21,7 @@ internal fun historyOf(habit: Habit, entries: List<Entry>, user: User, clock: Cl
 
 internal fun EntryRepository.dayView(habit: Habit, day: LocalDate, user: User, clock: Clock): DayView {
     val history = historyOf(habit, list(habit.id), user, clock)
-    return DayView(habit.id, history.cell(day), history.currentStreak())
+    return DayView(habit.id, history.cell(day), history.currentStreak(), habit.canIncrement(history.entryOn(day), day))
 }
 
 internal fun requireNotFuture(day: LocalDate, user: User, clock: Clock) {

@@ -75,4 +75,16 @@ class EntryApiTest {
         val id = createHabit(cookie)
         asUser(cookie).body("""{"value":1,"steps":[]}""").put("/api/habits/$id/entries/ontem").then().statusCode(422)
     }
+
+    @Test
+    fun `today traz canIncrement e incremento na meta da 422`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val id = createHabit(cookie)
+        asUser(cookie).get("/api/today").then().body("items[0].canIncrement", equalTo(true))
+        asUser(cookie).body("""{"value":2000,"steps":[]}""").put("/api/habits/$id/entries/${todaySp()}")
+            .then().statusCode(200).body("canIncrement", equalTo(false))
+        asUser(cookie).header("Idempotency-Key", "cap").post("/api/habits/$id/entries/${todaySp()}/increment")
+            .then().statusCode(422).body("code", equalTo("entry.limitReached"))
+        asUser(cookie).get("/api/today").then().body("items[0].canIncrement", equalTo(false))
+    }
 }

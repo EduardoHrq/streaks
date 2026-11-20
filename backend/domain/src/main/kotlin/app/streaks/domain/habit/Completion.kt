@@ -24,8 +24,22 @@ fun Habit.isDoneEntry(entry: Entry): Boolean {
     return when (goal.mode) {
         GoalMode.REACH -> value.signum() > 0 && value >= target
         GoalMode.ANY_AMOUNT -> value.signum() > 0
-        GoalMode.AT_MOST -> value.signum() > 0 && value <= target
+        GoalMode.AT_MOST -> value.signum() > 0 && (allowExtra || value <= target)
     }
+}
+
+/**
+ * O teto do valor do dia: a meta ou o limite vigente, quando o hábito não permite extras.
+ * Sem teto (null) em hábitos sem quantidade, em ANY_AMOUNT e com [Habit.allowExtra].
+ */
+fun Habit.capOn(day: LocalDate): BigDecimal? =
+    if (kind == HabitKind.QUANTITATIVE && !allowExtra && goal.mode != GoalMode.ANY_AMOUNT) targetOn(day) else null
+
+/** Se o botão "+" ainda pode somar no [day]. Só hábitos com quantidade somam. */
+fun Habit.canIncrement(entry: Entry?, day: LocalDate): Boolean {
+    if (kind != HabitKind.QUANTITATIVE) return false
+    val cap = capOn(day) ?: return true
+    return (entry?.value ?: BigDecimal.ZERO) < cap
 }
 
 fun Habit.progressOf(entry: Entry?): Progress {
