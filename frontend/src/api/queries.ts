@@ -1,0 +1,170 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { monthRange } from "@/lib/dates";
+import { api } from "./client";
+import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, WeekStart, DayCellDto } from "./types";
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const keys = {
+  today: ["today"] as const,
+  habits: ["habits"] as const,
+  habit: (id: string) => ["habit", id] as const,
+  history: (id: string, ym?: string) => (ym ? (["history", id, ym] as const) : (["history", id] as const)),
+  stats: (id: string) => ["stats", id] as const,
+  me: ["me"] as const,
+};
+
+// ---------- leituras ----------
+
+export const useToday = () => useQuery({ queryKey: keys.today, queryFn: () => api<TodayDto>("/today") });
+
+export const useHabits = () => useQuery({ queryKey: keys.habits, queryFn: () => api<HabitDto[]>("/habits") });
+
+export const useHabit = (id: string | null) =>
+  useQuery({ queryKey: keys.habit(id ?? ""), queryFn: () => api<HabitDto>(`/habits/${id}`), enabled: !!id });
+
+/** As células de um mês ("2026-11"). */
+export const useHistory = (id: string | null, ym: string) =>
+  useQuery({
+    queryKey: keys.history(id ?? "", ym),
+    queryFn: () => {
+      const { from, to } = monthRange(ym);
+      return api<DayCellDto[]>(`/habits/${id}/history?from=${from}&to=${to}`);
+    },
+    enabled: !!id,
+  });
+
+export const useStats = (id: string | null) =>
+  useQuery({ queryKey: keys.stats(id ?? ""), queryFn: () => api<StatsDto>(`/habits/${id}/stats`), enabled: !!id });
+
+export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<MeDto>("/me") });
+
+// ---------- cache ----------
+
+/**
+ * Põe no cache do Hoje o dia que a API devolveu (célula, sequência e se o "+" está liberado).
+ * Não calcula nada: só troca valores pelos que vieram prontos.
+ */
+export function applyDayView(client: QueryClient, view: DayViewDto) {
+  client.setQueryData<TodayDto>(keys.today, (data) => {
+    if (!data) return data;
+    return {
+      ...data,
+      items: data.items.map((it) => {
+        if (it.habit.id !== view.habitId) return it;
+        const isToday = view.cell.date === data.date;
+        return {
+          ...it,
+          cell: isToday ? view.cell : it.cell,
+          canIncrement: isToday ? view.canIncrement : it.canIncrement,
+          currentStreak: view.currentStreak,
+          week: it.week.map((c) => (c.date === view.cell.date ? view.cell : c)),
+        };
+      }),
+    };
+  });
+}
+
+function invalidateHabit(client: QueryClient, habitId: string) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: keys.today }),
+    client.invalidateQueries({ queryKey: keys.habit(habitId) }),
+    client.invalidateQueries({ queryKey: keys.history(habitId) }),
+    client.invalidateQueries({ queryKey: keys.stats(habitId) }),
+  ]);
+}
+
+// ---------- escritas de registro ----------
+
+type EntryTarget = { habitId: string; date: string };
+
+function useEntryMutation<V extends EntryTarget>(call: (vars: V) => Promise<DayViewDto>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: (view, vars) => {
+      applyDayView(client, view);
+      void invalidateHabit(client, vars.habitId);
+    },
+  });
+}
+
+export const useSetEntry = () =>
+  useEntryMutation((v: EntryTarget & { value: number; steps: string[] }) =>
+    api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}`, { method: "PUT", body: json({ value: v.value, steps: v.steps }) }),
+  );
+
+export const useIncrement = () =>
+  useEntryMutation((v: EntryTarget & { key: string }) =>
+    api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}/increment`, { method: "POST", idempotencyKey: v.key }),
+  );
+
+export const useDeleteEntry = () =>
+  useEntryMutation((v: EntryTarget) => api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}`, { method: "DELETE" }));
+
+// ---------- escritas de hábito e conta ----------
+
+export function useSaveHabit() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id?: string; request: HabitRequest }) =>
+      v.id
+        ? api<HabitDto>(`/habits/${v.id}`, { method: "PATCH", body: json(v.request) })
+        : api<HabitDto>("/habits", { method: "POST", body: json(v.request) }),
+    onSuccess: (habit) => {
+      client.setQueryData(keys.habit(habit.id), habit);
+      void client.invalidateQueries({ queryKey: keys.habits });
+      void invalidateHabit(client, habit.id);
+    },
+  });
+}
+
+export function useDeleteHabit() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/habits/${id}`, { method: "DELETE" }),
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: keys.habit(id) });
+      void client.invalidateQueries({ queryKey: keys.habits });
+      void client.invalidateQueries({ queryKey: keys.today });
+    },
+  });
+}
+
+export function useReorder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => api<void>("/habits/order", { method: "PUT", body: json({ ids }) }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.habits });
+      void client.invalidateQueries({ queryKey: keys.today });
+    },
+  });
+}
+
+export function useUpdateSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { timezone?: string; weekStart?: WeekStart }) => api<MeDto>("/me/settings", { method: "PATCH", body: json(v) }),
+    onSuccess: (me) => {
+      client.setQueryData(keys.me, me);
+      void client.invalidateQueries({ queryKey: keys.today });
+      void client.invalidateQueries({ queryKey: ["history"] });
+    },
+  });
+}
+
+export const useLogin = () =>
+  useMutation({
+    mutationFn: (v: { email: string; password: string }) => api<void>("/auth/login", { method: "POST", body: json(v) }),
+  });
+
+export function useLogout() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
+    onSettled: () => client.clear(),
+  });
+}

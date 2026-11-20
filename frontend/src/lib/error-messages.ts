@@ -1,0 +1,47 @@
+export const GENERIC_ERROR = "Não foi possível salvar. Confira os campos.";
+
+/** Texto em pt-BR para cada `code` de erro da API (ver backend `ErrorCode`). */
+const MESSAGES: Record<string, string> = {
+  "habit.name.length": "O nome precisa ter de 1 a 80 caracteres.",
+  "habit.category.length": "A categoria pode ter no máximo 40 caracteres.",
+  "habit.description.length": "A descrição pode ter no máximo 500 caracteres.",
+  "habit.checklist.kind": "Checklist só existe em hábitos do tipo Sim/não.",
+  "habit.negative.goal": "Hábitos de evitar não têm meta.",
+  "habit.allowExtra.mode": "Permitir extras só vale para Quantidade e No máximo.",
+  "habit.versionConflict": "Este hábito mudou em outro aparelho. Recarregue para ver a versão atual.",
+  "goal.target.positive": "A meta precisa ser maior que zero.",
+  "goal.target.negative": "A meta não pode ser negativa.",
+  "goal.increment.positive": "Cada toque precisa somar mais que zero.",
+  "goal.unit.length": "A unidade pode ter no máximo 20 caracteres.",
+  "amount.format": "Use até 3 casas decimais e um valor menor que um bilhão.",
+  "checklist.step.title": "Cada etapa precisa de um nome de 1 a 80 caracteres.",
+  "checklist.steps.count": "O checklist precisa ter de 1 a 20 etapas.",
+  "checklist.steps.duplicateId": "Há etapas repetidas no checklist.",
+  "checklist.steps.unknownId": "Uma etapa não existe mais. Recarregue o hábito.",
+  "checklist.required.range": "O mínimo de etapas precisa estar entre 1 e o total.",
+  "schedule.timesPerWeek.range": "Escolha de 1 a 7 vezes por semana.",
+  "schedule.timesPerMonth.range": "Escolha de 1 a 31 vezes por mês.",
+  "schedule.weekdays.empty": "Escolha pelo menos um dia da semana.",
+  "schedule.every.min": "O intervalo precisa ser de pelo menos 1.",
+  "schedule.monthWeekday.unit": "Essa opção só vale para intervalos em meses.",
+  "entry.value.invalid": "Valor inválido: use um número positivo com até 3 casas decimais.",
+  "entry.steps.unknown": "Uma etapa não existe mais. Recarregue o hábito.",
+  "entry.idempotencyKey.length": "Não foi possível registrar. Tente de novo.",
+  "entry.futureDate": "Não dá para registrar um dia que ainda não chegou.",
+  "entry.limitReached": "Você já chegou à meta ou ao limite deste dia.",
+  "history.range": "Intervalo de datas inválido.",
+  "settings.timezone.unknown": "Fuso horário desconhecido.",
+  "settings.weekStart.invalid": "A semana pode começar na segunda, no sábado ou no domingo.",
+  "user.password.length": "A senha é curta demais.",
+  "request.required": "Preencha este campo.",
+  "request.unknownValue": "Valor não reconhecido.",
+  "request.dateFormat": "Data inválida.",
+  "request.malformed": GENERIC_ERROR,
+  notFound: "Não encontrado. Ele pode ter sido excluído.",
+  "auth.invalidCredentials": "E-mail ou senha incorretos.",
+  network: "Sem conexão com o servidor.",
+};
+
+export function messageFor(code: string): string {
+  return MESSAGES[code] ?? GENERIC_ERROR;
+}
