@@ -15,6 +15,7 @@ data class HabitStats(
     val totalDoneDays: Int,
     val totalAmount: BigDecimal,
     val last30: Totals,
+    val startedAt: LocalDate,
 )
 
 private const val STRENGTH_WINDOW = 90L
@@ -87,5 +88,6 @@ fun HabitHistory.stats(): HabitStats {
         totalDoneDays = all.doneDays,
         totalAmount = all.amount,
         last30 = totals(today.minusDays(29), today),
+        startedAt = startedAt,
     )
 }

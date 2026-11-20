@@ -135,4 +135,23 @@ class HabitApiTest {
             .body("checklist.steps[0].id", equalTo(stepId))
             .body("checklist.steps[0].title", equalTo("Alongar bem"))
     }
+
+    @Test
+    fun `today traz a semana e history traz as etapas do dia`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val body = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE",
+          "schedule":{"type":"DAILY"},"checklist":{"steps":[{"title":"Alongar"},{"title":"Correr"}]}}"""
+        val id = createHabit(cookie, body)
+        val stepId: String = asUser(cookie).get("/api/habits/$id").then().extract().path("checklist.steps[0].id")
+        val today = todaySp()
+        asUser(cookie).body("""{"value":0,"steps":["$stepId"]}""").put("/api/habits/$id/entries/$today").then().statusCode(200)
+            .body("cell.checkedSteps[0]", equalTo(stepId))
+        asUser(cookie).get("/api/today").then().statusCode(200)
+            .body("items[0].week", hasSize<Any>(7))
+            .body("items[0].week[6].date", equalTo(today.toString()))
+            .body("items[0].week[6].checkedSteps[0]", equalTo(stepId))
+        asUser(cookie).queryParam("from", today.toString()).queryParam("to", today.toString())
+            .get("/api/habits/$id/history").then().body("[0].checkedSteps[0]", equalTo(stepId))
+        asUser(cookie).get("/api/habits/$id/stats").then().body("startedAt", equalTo(today.toString()))
+    }
 }

@@ -103,4 +103,11 @@ class StatsTest {
         assertEquals(1, stats.totalDoneDays)
         assertEquals(0, n("11").compareTo(stats.totalAmount))
     }
+
+    @Test
+    fun `stats traz startedAt`() {
+        val h = habit(createdOn = d("2026-11-10"))
+        assertEquals(d("2026-11-10"), history(h).stats().startedAt)
+        assertEquals(d("2026-11-03"), history(h, done("2026-11-03")).stats().startedAt)
+    }
 }

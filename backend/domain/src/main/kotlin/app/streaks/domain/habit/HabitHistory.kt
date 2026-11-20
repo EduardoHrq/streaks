@@ -85,7 +85,7 @@ class HabitHistory(
 
     fun cell(day: LocalDate): DayCell {
         val entry = byDay[day]
-        fun of(state: DayState, progress: Progress? = null) = DayCell(day, state, progress, entry?.value)
+        fun of(state: DayState, progress: Progress? = null) = DayCell(day, state, progress, entry?.value, entry?.steps.orEmpty())
         if (day.isAfter(today)) return of(DayState.FUTURE)
         if (day.isBefore(startedAt)) return of(DayState.BEFORE_START)
         if (habit.kind == HabitKind.NEGATIVE) return of(if (entry != null) DayState.RELAPSE else DayState.DONE)

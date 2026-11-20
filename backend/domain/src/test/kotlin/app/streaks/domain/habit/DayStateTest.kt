@@ -118,4 +118,12 @@ class DayStateTest {
         val h = habit(kind = HabitKind.QUANTITATIVE, goal = quantity("3", GoalMode.AT_MOST), allowExtra = true)
         assertEquals(DayState.DONE, history(h, listOf(Entry(TODAY, n("4")))).cell(TODAY).state)
     }
+
+    @Test
+    fun `celula traz as etapas do dia`() {
+        val h = habit(checklist = checklist(3, required = 2))
+        val entry = Entry(TODAY, n("0"), setOf(SubstepId("s1")))
+        assertEquals(setOf(SubstepId("s1")), history(h, listOf(entry)).cell(TODAY).steps)
+        assertEquals(emptySet<SubstepId>(), history(h).cell(TODAY).steps)
+    }
 }

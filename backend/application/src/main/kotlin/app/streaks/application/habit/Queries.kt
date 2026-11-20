@@ -27,7 +27,7 @@ class GetToday(private val habits: HabitRepository, private val entries: EntryRe
                 cell = history.cell(today),
                 due = history.isDueToday(),
                 currentStreak = history.currentStreak(),
-                checkedSteps = history.entryOn(today)?.steps.orEmpty(),
+                week = history.cells(today.minusDays(6), today),
                 canIncrement = habit.canIncrement(history.entryOn(today), today),
             )
         }.sortedWith(compareBy({ !it.due }, { it.habit.sortOrder }))

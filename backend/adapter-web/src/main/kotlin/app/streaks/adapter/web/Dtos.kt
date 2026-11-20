@@ -56,14 +56,21 @@ data class HabitRequest(
     val allowExtra: Boolean = false,
 )
 
-data class DayCellDto(val date: LocalDate, val state: String, val laps: Int?, val fraction: Double?, val value: BigDecimal?)
+data class DayCellDto(
+    val date: LocalDate,
+    val state: String,
+    val laps: Int?,
+    val fraction: Double?,
+    val value: BigDecimal?,
+    val checkedSteps: List<String>,
+)
 
 data class TodayItemDto(
     val habit: HabitDto,
     val cell: DayCellDto,
     val due: Boolean,
     val currentStreak: Int,
-    val checkedSteps: List<String>,
+    val week: List<DayCellDto>,
     val canIncrement: Boolean,
 )
 
@@ -80,6 +87,7 @@ data class StatsDto(
     val totalDoneDays: Int,
     val totalAmount: BigDecimal,
     val last30: TotalsDto,
+    val startedAt: LocalDate,
 )
 
 data class EntryRequest(val value: BigDecimal = BigDecimal.ZERO, val steps: List<String> = emptyList())

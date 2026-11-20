@@ -3,7 +3,6 @@ package app.streaks.application.habit
 import app.streaks.domain.habit.DayCell
 import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitId
-import app.streaks.domain.habit.SubstepId
 import java.time.LocalDate
 
 data class TodayView(val date: LocalDate, val items: List<TodayItem>)
@@ -13,7 +12,7 @@ data class TodayItem(
     val cell: DayCell,
     val due: Boolean,
     val currentStreak: Int,
-    val checkedSteps: Set<SubstepId>,
+    val week: List<DayCell>,
     val canIncrement: Boolean,
 )
 
