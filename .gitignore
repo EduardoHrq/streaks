@@ -6,3 +6,6 @@ target/
 node_modules/
 .DS_Store
 .superpowers/
+
+# Saída bruta dos experimentos (logs, histogramas)
+experiments/*/results/raw/

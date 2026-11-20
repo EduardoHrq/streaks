@@ -5,9 +5,10 @@
 - `docs/superpowers/specs/`: design aprovado (a autoridade).
 - `docs/superpowers/plans/`: planos de implementação.
 - `docs/adr/`: decisões de arquitetura.
+- `experiments/`: laboratórios de estudo (ex.: `compact-headers/`), fora do build do app.
 
 ## Como rodar
-Requer Java 21+, e o Docker rodando para os testes de banco (Quarkus Dev Services sobe um Postgres).
+Requer Java 25+, e o Docker rodando para os testes de banco (Quarkus Dev Services sobe um Postgres).
 
 ```bash
 cd backend

@@ -7,7 +7,7 @@ App de hábitos (web + PWA) com backend Kotlin/Quarkus em Clean Architecture, ho
 
 ## Backend
 
-Requer Java 21+ e Docker (os testes sobem um Postgres automaticamente).
+Requer Java 25+ e Docker (os testes sobem um Postgres automaticamente).
 
 ```bash
 cd backend
