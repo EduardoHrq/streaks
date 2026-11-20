@@ -1,0 +1,52 @@
+"use client";
+
+import { useState } from "react";
+import type { DayCellDto, WeekStart } from "@/api/types";
+import { useHabit, useHistory, useMe, useStats, useToday } from "@/api/queries";
+import { Skeleton } from "@/components/ui/skeleton";
+import { monthOf } from "@/lib/dates";
+import { DaySheet } from "./day-sheet";
+import { HabitHeader } from "./habit-header";
+import { HabitTodayBlock } from "./habit-today-block";
+import { MonthCalendar } from "./month-calendar";
+import { StatTiles } from "./stat-tiles";
+
+/** Detalhe de um hábito: cabeçalho, registro de hoje, números e o calendário do mês. */
+export function HabitDetail({ id, disabled = false }: { id: string; disabled?: boolean }) {
+  const habit = useHabit(id);
+  const todayQuery = useToday();
+  const stats = useStats(id);
+  const me = useMe();
+  const date = todayQuery.data?.date;
+  const [month, setMonth] = useState<string | null>(null);
+  const ym = month ?? (date ? monthOf(date) : null);
+  const history = useHistory(ym ? id : null, ym ?? "");
+  const [fixing, setFixing] = useState<DayCellDto | null>(null);
+
+  if (habit.isError) return <p className="p-6 text-muted-foreground">Não encontrado. Ele pode ter sido excluído.</p>;
+  if (!habit.data || !date || !ym) return <Skeleton className="m-4 h-96 rounded-xl" />;
+
+  const item = todayQuery.data?.items.find((i) => i.habit.id === id);
+  const weekStart = (me.data?.weekStart ?? "MONDAY") as WeekStart;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <HabitHeader habit={habit.data} />
+      {item && <HabitTodayBlock item={item} date={date} disabled={disabled} />}
+      {stats.data && <StatTiles stats={stats.data} />}
+      {stats.data && (
+        <MonthCalendar
+          habit={habit.data}
+          ym={ym}
+          cells={history.data}
+          weekStart={weekStart}
+          startedAt={stats.data.startedAt}
+          today={date}
+          onMonthChange={setMonth}
+          onDayClick={disabled ? () => {} : setFixing}
+        />
+      )}
+      {fixing && <DaySheet habit={habit.data} cell={fixing} open disabled={disabled} onOpenChange={(o) => !o && setFixing(null)} />}
+    </div>
+  );
+}
