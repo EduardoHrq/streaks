@@ -33,20 +33,27 @@ class InMemoryHabitRepository : HabitRepository {
     }
 }
 
-class InMemoryEntryRepository : EntryRepository {
+class InMemoryEntryRepository(private val habits: InMemoryHabitRepository) : EntryRepository {
     val items = mutableMapOf<Pair<HabitId, LocalDate>, Entry>()
-    override fun list(habit: HabitId, from: LocalDate?, to: LocalDate?) = items.filterKeys { it.first == habit }.values
-        .filter { (from == null || !it.day.isBefore(from)) && (to == null || !it.day.isAfter(to)) }.sortedBy { it.day }
-    override fun listForHabits(habits: Collection<HabitId>) = habits.associateWith { list(it) }
-    override fun put(habit: HabitId, entry: Entry) { items[habit to entry.day] = entry }
+    private fun owns(user: UserId, habit: HabitId) = habits.find(user, habit) != null
+    override fun list(user: UserId, habit: HabitId, from: LocalDate?, to: LocalDate?) =
+        if (!owns(user, habit)) emptyList()
+        else items.filterKeys { it.first == habit }.values
+            .filter { (from == null || !it.day.isBefore(from)) && (to == null || !it.day.isAfter(to)) }.sortedBy { it.day }
+    override fun listForHabits(user: UserId, habits: Collection<HabitId>) = habits.associateWith { list(user, it) }
+    override fun put(user: UserId, habit: HabitId, entry: Entry) {
+        if (!owns(user, habit)) throw DomainError.NotFound("habit")
+        items[habit to entry.day] = entry
+    }
     @Synchronized
-    override fun increment(habit: HabitId, day: LocalDate, by: BigDecimal, cap: BigDecimal?): Entry {
+    override fun increment(user: UserId, habit: HabitId, day: LocalDate, by: BigDecimal, cap: BigDecimal?): Entry {
+        if (!owns(user, habit)) throw DomainError.NotFound("habit")
         val current = items[habit to day]
         val sum = (current?.value ?: BigDecimal.ZERO) + by
         val value = if (cap != null) sum.min(cap) else sum
         return (current?.copy(value = value) ?: Entry(day, value)).also { items[habit to day] = it }
     }
-    override fun delete(habit: HabitId, day: LocalDate) = items.remove(habit to day) != null
+    override fun delete(user: UserId, habit: HabitId, day: LocalDate) = owns(user, habit) && items.remove(habit to day) != null
 }
 
 class InMemoryUserRepository : UserRepository {

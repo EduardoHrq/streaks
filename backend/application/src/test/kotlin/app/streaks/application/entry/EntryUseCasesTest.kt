@@ -66,9 +66,9 @@ class EntryUseCasesTest {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000", "250")))
         u.increment(me, h.id, d("2026-11-19"), "k1")
         u.increment(me, h.id, d("2026-11-19"), "k1")
-        assertEquals(0, n("250").compareTo(u.entries.list(h.id).single().value))
+        assertEquals(0, n("250").compareTo(u.entries.list(me.id, h.id).single().value))
         u.increment(me, h.id, d("2026-11-19"), "k2")
-        assertEquals(0, n("500").compareTo(u.entries.list(h.id).single().value))
+        assertEquals(0, n("500").compareTo(u.entries.list(me.id, h.id).single().value))
     }
 
     @Test
@@ -83,7 +83,7 @@ class EntryUseCasesTest {
         val h = u.create(me, command(kind = HabitKind.QUANTITATIVE, goal = quantity("1900", "250")))
         u.setEntry(me, h.id, d("2026-11-19"), n("1750"), emptySet())
         u.increment(me, h.id, d("2026-11-19"), "k1")
-        assertEquals(0, n("1900").compareTo(u.entries.list(h.id).single().value))
+        assertEquals(0, n("1900").compareTo(u.entries.list(me.id, h.id).single().value))
     }
 
     @Test
@@ -92,7 +92,7 @@ class EntryUseCasesTest {
         u.setEntry(me, h.id, d("2026-11-19"), n("2000"), emptySet())
         val error = assertFailsWith<DomainError.Invalid> { u.increment(me, h.id, d("2026-11-19"), "k1") }
         assertEquals(ErrorCode.ENTRY_LIMIT_REACHED, error.code)
-        assertEquals(0, n("2000").compareTo(u.entries.list(h.id).single().value))
+        assertEquals(0, n("2000").compareTo(u.entries.list(me.id, h.id).single().value))
     }
 
     @Test

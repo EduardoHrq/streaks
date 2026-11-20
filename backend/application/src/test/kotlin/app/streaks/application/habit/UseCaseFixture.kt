@@ -51,7 +51,7 @@ fun quantity(target: String, increment: String = "1") = Goal(n(target), "ml", n(
 
 class UseCases {
     val habits = InMemoryHabitRepository()
-    val entries = InMemoryEntryRepository()
+    val entries = InMemoryEntryRepository(habits)
     val idempotency = InMemoryIdempotencyStore()
     val create = CreateHabit(habits, CLOCK)
     val update = UpdateHabit(habits, CLOCK)

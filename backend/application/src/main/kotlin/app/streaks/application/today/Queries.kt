@@ -21,7 +21,7 @@ class GetToday(private val habits: HabitRepository, private val entries: EntryRe
     operator fun invoke(user: User): TodayView {
         val today = user.today(clock)
         val all = habits.list(user.id)
-        val byHabit = entries.listForHabits(all.map { it.id })
+        val byHabit = entries.listForHabits(user.id, all.map { it.id })
         val items = all.map { habit ->
             val history = historyOf(habit, byHabit[habit.id].orEmpty(), user, clock)
             TodayItem(
@@ -42,7 +42,7 @@ class GetHabitHistory(private val habits: HabitRepository, private val entries: 
         val habit = habits.require(user, id)
         val days = ChronoUnit.DAYS.between(from, to) + 1
         if (days < 1 || days > MAX_DAYS) throw DomainError.Invalid("range", ErrorCode.HISTORY_RANGE, "must be 1..$MAX_DAYS days")
-        return historyOf(habit, entries.list(habit.id), user, clock).cells(from, to)
+        return historyOf(habit, entries.list(user.id, habit.id), user, clock).cells(from, to)
     }
 
     companion object {
@@ -53,6 +53,6 @@ class GetHabitHistory(private val habits: HabitRepository, private val entries: 
 class GetHabitStats(private val habits: HabitRepository, private val entries: EntryRepository, private val clock: Clock) {
     operator fun invoke(user: User, id: HabitId): HabitStats {
         val habit = habits.require(user, id)
-        return historyOf(habit, entries.list(habit.id), user, clock).stats()
+        return historyOf(habit, entries.list(user.id, habit.id), user, clock).stats()
     }
 }

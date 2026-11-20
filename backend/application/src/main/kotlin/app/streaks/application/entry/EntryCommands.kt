@@ -27,15 +27,15 @@ class SetEntry(private val habits: HabitRepository, private val entries: EntryRe
         if (!known.containsAll(steps)) throw DomainError.Invalid("steps", ErrorCode.ENTRY_STEPS_UNKNOWN, "unknown step")
         habit.capOn(day)?.let { cap ->
             // Acima do teto só é recusado quando sobe o valor: baixar continua valendo (ex.: depois de reduzir a meta).
-            val current = entries.list(habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
+            val current = entries.list(user.id, habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
             if (value > cap && value > current) {
                 throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "above the goal or limit")
             }
         }
         if (value.signum() == 0 && steps.isEmpty()) {
-            entries.delete(habit.id, day)
+            entries.delete(user.id, habit.id, day)
         } else {
-            entries.put(habit.id, Entry(day, value, steps))
+            entries.put(user.id, habit.id, Entry(day, value, steps))
         }
         return entries.dayView(habit, day, user, clock)
     }
@@ -58,11 +58,11 @@ class IncrementEntry(
             idempotencyKey,
             action = {
                 val cap = habit.capOn(day)
-                val current = entries.list(habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
+                val current = entries.list(user.id, habit.id, day, day).firstOrNull()?.value ?: BigDecimal.ZERO
                 if (cap != null && current >= cap) {
                     throw DomainError.Invalid("value", ErrorCode.ENTRY_LIMIT_REACHED, "goal or limit already reached")
                 }
-                entries.increment(habit.id, day, habit.goal.increment, cap)
+                entries.increment(user.id, habit.id, day, habit.goal.increment, cap)
                 entries.dayView(habit, day, user, clock)
             },
             replay = { entries.dayView(habit, day, user, clock) },
@@ -73,7 +73,7 @@ class IncrementEntry(
 class DeleteEntry(private val habits: HabitRepository, private val entries: EntryRepository, private val clock: Clock) {
     operator fun invoke(user: User, id: HabitId, day: LocalDate): DayView {
         val habit = habits.require(user, id)
-        entries.delete(habit.id, day)
+        entries.delete(user.id, habit.id, day)
         return entries.dayView(habit, day, user, clock)
     }
 }

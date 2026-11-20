@@ -21,7 +21,7 @@ internal fun historyOf(habit: Habit, entries: List<Entry>, user: User, clock: Cl
     HabitHistory(habit, entries, user.weekStart, user.today(clock))
 
 internal fun EntryRepository.dayView(habit: Habit, day: LocalDate, user: User, clock: Clock): DayView {
-    val history = historyOf(habit, list(habit.id), user, clock)
+    val history = historyOf(habit, list(user.id, habit.id), user, clock)
     return DayView(habit.id, history.cell(day), history.currentStreak(), habit.canIncrement(history.entryOn(day), day))
 }
 
