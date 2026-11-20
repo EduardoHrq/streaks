@@ -4,8 +4,8 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { HabitDetail } from "@/components/habit-detail";
-import { Button } from "@/components/ui/button";
+import { HabitDetail } from "@/features/habits/habit-detail";
+import { Button } from "@/shared/ui/button";
 
 function HabitPage() {
   const id = useSearchParams().get("id");

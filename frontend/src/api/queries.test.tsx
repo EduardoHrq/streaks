@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { applyDayView } from "./queries";
+import { applyDayView } from "@/api/queries";
 import { cell, item, today, TODAY } from "@/test/fixtures";
 
 test("aplica o DayViewDto devolvido ao Hoje sem recalcular", () => {

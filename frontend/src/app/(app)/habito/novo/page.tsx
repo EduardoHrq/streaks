@@ -4,8 +4,8 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToday } from "@/api/queries";
-import { HabitForm } from "@/components/habit-form";
-import { Button } from "@/components/ui/button";
+import { HabitForm } from "@/features/habits/habit-form";
+import { Button } from "@/shared/ui/button";
 
 export default function NewHabitPage() {
   const router = useRouter();

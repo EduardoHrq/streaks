@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { Providers } from "./providers";
+import { Providers } from "@/app/providers";
 
 test("renderiza filhos no tema escuro por padrão", async () => {
   render(

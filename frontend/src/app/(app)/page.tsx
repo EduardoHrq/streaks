@@ -2,9 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { HabitDetail } from "@/components/habit-detail";
-import { TodayScreen } from "@/components/today-screen";
-import { useMediaQuery, WIDE } from "@/lib/use-media";
+import { HabitDetail } from "@/features/habits/habit-detail";
+import { TodayScreen } from "@/features/today/today-screen";
+import { useMediaQuery, WIDE } from "@/shared/lib/use-media";
 
 /** Hoje; em tela larga, o hábito escolhido (?habito=) abre ao lado. */
 function TodayWithDetail() {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { monthRange } from "@/lib/dates";
-import { api } from "./client";
-import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, WeekStart, DayCellDto } from "./types";
+import { monthRange } from "@/shared/lib/dates";
+import { api } from "@/api/client";
+import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, WeekStart, DayCellDto } from "@/api/types";
 
 const json = (body: unknown) => JSON.stringify(body);
 

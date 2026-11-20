@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/server";
-import { api, ApiError, setUnauthorizedHandler } from "./client";
+import { api, ApiError, setUnauthorizedHandler } from "@/api/client";
 
 test("422 vira ApiError com code e field", async () => {
   server.use(

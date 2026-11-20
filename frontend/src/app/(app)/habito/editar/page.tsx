@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useHabit } from "@/api/queries";
-import { HabitForm } from "@/components/habit-form";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { loadErrorMessage } from "@/lib/error-messages";
+import { HabitForm } from "@/features/habits/habit-form";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { loadErrorMessage } from "@/shared/lib/error-messages";
 
 function EditHabit() {
   const router = useRouter();

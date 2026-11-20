@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from "./types";
+import type { ApiErrorBody } from "@/api/types";
 
 /** Erro de uma chamada à API. `status` 0 com `code` "network" é falha de rede. */
 export class ApiError extends Error {
