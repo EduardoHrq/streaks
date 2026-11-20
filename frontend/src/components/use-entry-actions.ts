@@ -10,9 +10,9 @@ import { newKey } from "@/lib/idempotency";
 /**
  * As ações de registro de um dia, com uma trava contra toque duplo e o tratamento de erro do toque:
  * falha de rede ou do servidor oferece "Tentar de novo" (repetindo a mesma chamada, com a mesma chave);
- * erro de regra mostra o texto em pt-BR.
+ * erro de regra mostra o texto em pt-BR (num aviso, ou onde [options.onRuleError] mandar).
  */
-export function useEntryActions(habitId: string, date: string) {
+export function useEntryActions(habitId: string, date: string, options: { onRuleError?: (message: string) => void } = {}) {
   const setEntry = useSetEntry();
   const increment = useIncrement();
   const remove = useDeleteEntry();
@@ -36,6 +36,8 @@ export function useEntryActions(habitId: string, date: string) {
     if (!(error instanceof ApiError) || error.status === 401) return;
     if (error.status === 0 || error.status >= 500) {
       toast.error("Não foi possível registrar", { action: { label: "Tentar de novo", onClick: () => void run(again) } });
+    } else if (options.onRuleError) {
+      options.onRuleError(messageFor(error.code));
     } else {
       toast.error(messageFor(error.code));
     }

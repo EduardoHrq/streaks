@@ -41,3 +41,10 @@ test("sem hábitos mostra o convite para criar", async () => {
   renderWithClient(<TodayScreen />);
   expect(await screen.findByRole("link", { name: "Criar o primeiro hábito" })).toHaveAttribute("href", "/habito/novo");
 });
+
+test("tocar num dia passado da semana abre Corrigir um dia", async () => {
+  server.use(http.get("/api/today", () => HttpResponse.json(today([item()]))));
+  renderWithClient(<TodayScreen />);
+  await userEvent.click(await screen.findByRole("button", { name: "Água, quinta, 19: feito" }));
+  expect(await screen.findByRole("heading", { name: "Água · quinta, 19" })).toBeInTheDocument();
+});

@@ -3,24 +3,26 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import type { DayCellDto, TodayItemDto } from "@/api/types";
 import { useToday } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLongDate } from "@/lib/dates";
 import { WIDE } from "@/lib/use-media";
+import { DaySheet } from "./day-sheet";
 import { TodayRow } from "./today-row";
 
 type Props = {
   selectedId?: string | null;
-  onDayClick?: (item: TodayItemDto, cell: DayCellDto) => void;
   disabled?: boolean;
 };
 
 /** A tela Hoje: o que é devido hoje, depois o que está fora de hoje. */
-export function TodayScreen({ selectedId = null, onDayClick, disabled = false }: Props) {
+export function TodayScreen({ selectedId = null, disabled = false }: Props) {
   const router = useRouter();
   const { data, isPending, isError, refetch } = useToday();
+  const [fixing, setFixing] = useState<{ item: TodayItemDto; cell: DayCellDto } | null>(null);
 
   const open = (id: string) => {
     const wide = window.matchMedia(WIDE).matches;
@@ -50,7 +52,7 @@ export function TodayScreen({ selectedId = null, onDayClick, disabled = false }:
   const due = data.items.filter((i) => i.due);
   const later = data.items.filter((i) => !i.due);
   const row = (it: TodayItemDto) => (
-    <TodayRow key={it.habit.id} item={it} date={data.date} onOpen={open} onDayClick={onDayClick} selected={it.habit.id === selectedId} disabled={disabled} />
+    <TodayRow key={it.habit.id} item={it} date={data.date} onOpen={open} onDayClick={(item, cell) => setFixing({ item, cell })} selected={it.habit.id === selectedId} disabled={disabled} />
   );
 
   return (
@@ -88,6 +90,9 @@ export function TodayScreen({ selectedId = null, onDayClick, disabled = false }:
             </>
           )}
         </>
+      )}
+      {fixing && (
+        <DaySheet habit={fixing.item.habit} cell={fixing.cell} open disabled={disabled} onOpenChange={(o) => !o && setFixing(null)} />
       )}
     </section>
   );
