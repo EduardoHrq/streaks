@@ -1,8 +1,11 @@
 # Streaks: instruções para agentes
 
 ## Estrutura
-- `backend/`: Kotlin + Quarkus, Maven multi-módulo (`domain`, `application`, `adapter-persistence`, `adapter-web`, `bootstrap`).
-- `frontend/`: Next.js 16 estático + shadcn/ui + TanStack Query. Telas em `src/app/(app)/`, peças em `src/components/`, cliente da API em `src/api/` (tipos gerados em `schema.d.ts`), formatação em `src/lib/`. Antes de mexer em APIs do Next, ler `frontend/AGENTS.md` e a doc em `frontend/node_modules/next/dist/docs/`.
+- `backend/`: Kotlin + Quarkus, Maven multi-módulo (`domain`, `application`, `adapter-persistence`, `adapter-web`, `bootstrap`). Os módulos são as camadas; dentro de cada um, pacotes por funcionalidade:
+  - `domain`: `habit` (hábito, meta, agenda, conclusão), `entry` (registro, progresso), `history` (estado do dia, sequência, estatísticas), `user`, `shared` (ids, erros, `ErrorCode`).
+  - `application`: `habit`, `entry`, `today`, `user`, cada um com seus casos de uso e suas portas; `shared` com os auxiliares.
+  - `adapter-persistence`: `habit`, `entry`, `user`, `idempotency` e `jdbc` (helpers). `adapter-web`: `habit`, `entry`, `today`, `user`, `ops`, `error`, `common`, `security`, cada um com recursos, DTOs e mapeamento.
+- `frontend/`: Next.js 16 estático + shadcn/ui + TanStack Query. Rotas finas em `src/app/`; telas e peças por funcionalidade em `src/features/{habits,entries,today,calendar,user}/`; o que é do app inteiro em `src/shared/{components,lib,ui}/`; cliente da API em `src/api/` (tipos gerados em `schema.d.ts`). Cada teste fica ao lado do arquivo que testa. Antes de mexer em APIs do Next, ler `frontend/AGENTS.md` e a doc em `frontend/node_modules/next/dist/docs/`.
 - `docs/superpowers/specs/`: design aprovado (a autoridade).
 - `docs/superpowers/plans/`: planos de implementação.
 - `docs/adr/`: decisões de arquitetura.
@@ -31,10 +34,10 @@ npm run e2e                                   # ponta a ponta com Playwright
 - `domain` e `application` não dependem de Quarkus, Jakarta nem JDBC. Toda regra de hábito mora no `domain`.
 - "Hoje" sempre no fuso do usuário (`User.today(clock)`), nunca `LocalDate.now()` no domínio.
 - Valores de hábito são `BigDecimal`, comparados com `compareTo`.
-- Toda consulta filtra por `user_id`; recurso de outro usuário responde 404.
+- Toda consulta filtra por `user_id` (registros pelo dono do hábito, com `JOIN habits`); recurso de outro usuário responde 404. SQL só com parâmetros `?`, nunca com valor concatenado.
 - O front não calcula estado, sequência nem meta: a API devolve pronto. Nada de atualização otimista: o toque mostra "enviando" e depois o que a API respondeu.
-- Datas da API são `LocalDate`: nunca `new Date("yyyy-mm-dd")` no front (use `src/lib/dates.ts`); "hoje" é o `date` do `/today`.
-- Texto de erro na tela vem do `code` da API (`src/lib/error-messages.ts`), nunca do `message`. Código novo no backend (`ErrorCode`) ganha texto lá.
+- Datas da API são `LocalDate`: nunca `new Date("yyyy-mm-dd")` no front (use `src/shared/lib/dates.ts`); "hoje" é o `date` do `/today`.
+- Texto de erro na tela vem do `code` da API (`src/shared/lib/error-messages.ts`), nunca do `message`. Código novo no backend (`ErrorCode`) ganha texto lá.
 - Não copiar código do streak-main (GPLv3); reimplementar a partir do spec.
 - Nunca imprimir nem commitar segredos. As chaves em `backend/bootstrap/dev-keys/` são só de desenvolvimento.
 - Mudança de esquema = nova migração `V<n>__*.sql`; nunca editar uma migração aplicada.
