@@ -37,11 +37,11 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
 
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun find(user: UserId, id: HabitId): Habit? =
-        load("SELECT * FROM habits WHERE id = ? AND user_id = ?", id.value, user.value).firstOrNull()
+        load("SELECT $HABIT_COLUMNS FROM habits WHERE id = ? AND user_id = ?", id.value, user.value).firstOrNull()
 
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun list(user: UserId, includeArchived: Boolean): List<Habit> = load(
-        "SELECT * FROM habits WHERE user_id = ? " +
+        "SELECT $HABIT_COLUMNS FROM habits WHERE user_id = ? " +
             (if (includeArchived) "" else "AND archived_at IS NULL ") + "ORDER BY sort_order, created_at",
         user.value,
     )
@@ -109,12 +109,12 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         if (rows.isEmpty()) return emptyList()
         val ids = rows.map { it.id }.toTypedArray()
         val steps = ds.query(
-            "SELECT * FROM habit_substeps WHERE habit_id = ANY(?::uuid[]) ORDER BY position",
+            "SELECT habit_id, id, title FROM habit_substeps WHERE habit_id = ANY(?::uuid[]) ORDER BY position",
             ids.map { it.toString() }.toTypedArray(),
         ) { rs -> rs.uuid("habit_id") to Substep(SubstepId(rs.getString("id")), rs.getString("title")) }
             .groupBy({ it.first }, { it.second })
         val history = ds.query(
-            "SELECT * FROM habit_goal_history WHERE habit_id = ANY(?::uuid[]) ORDER BY valid_from",
+            "SELECT habit_id, valid_from, target, previous_target FROM habit_goal_history WHERE habit_id = ANY(?::uuid[]) ORDER BY valid_from",
             ids.map { it.toString() }.toTypedArray(),
         ) { rs ->
             rs.uuid("habit_id") to GoalChange(
@@ -159,4 +159,11 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
     }
 
     private fun readRow(rs: ResultSet) = HabitRow(rs)
+
+    private companion object {
+        /** As colunas que [HabitRow] lê, por nome: uma coluna renomeada quebra a consulta, não o mapeamento. */
+        const val HABIT_COLUMNS = "id, user_id, name, icon, color, category, kind, sort_order, schedule_type, schedule_params, " +
+            "goal_target, goal_unit, goal_increment, goal_mode, checklist_required, created_on, archived_at, version, " +
+            "description, allow_extra"
+    }
 }

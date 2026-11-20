@@ -23,11 +23,11 @@ class JdbcUserRepository(private val ds: DataSource) : UserRepository {
 
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun findByEmail(email: String): User? =
-        ds.query("SELECT * FROM users WHERE email = ?", email.lowercase(), map = ::map).firstOrNull()
+        ds.query("SELECT $COLUMNS FROM users WHERE email = ?", email.lowercase(), map = ::map).firstOrNull()
 
     @Retry(maxRetries = 2, delay = 100, retryOn = [SQLTransientException::class])
     override fun find(id: UserId): User? =
-        ds.query("SELECT * FROM users WHERE id = ?", id.value, map = ::map).firstOrNull()
+        ds.query("SELECT $COLUMNS FROM users WHERE id = ?", id.value, map = ::map).firstOrNull()
 
     override fun insert(user: User) {
         ds.update(
@@ -52,4 +52,8 @@ class JdbcUserRepository(private val ds: DataSource) : UserRepository {
         timezone = ZoneId.of(rs.getString("timezone")),
         weekStart = DayOfWeek.valueOf(rs.getString("week_start")),
     )
+
+    private companion object {
+        const val COLUMNS = "id, email, password_hash, timezone, week_start"
+    }
 }
