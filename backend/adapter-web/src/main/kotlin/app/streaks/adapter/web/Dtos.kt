@@ -38,7 +38,7 @@ data class HabitDto(
     val allowExtra: Boolean,
 )
 
-data class StepRequest(val title: String)
+data class StepRequest(val id: String? = null, val title: String)
 
 data class ChecklistRequest(val steps: List<StepRequest>, val required: Int? = null)
 

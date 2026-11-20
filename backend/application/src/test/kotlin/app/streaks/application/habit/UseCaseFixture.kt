@@ -37,7 +37,8 @@ fun command(
     checklistTitles: List<String>? = null,
     description: String = "",
     allowExtra: Boolean = false,
-) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistTitles, null, description, allowExtra)
+    checklistSteps: List<StepInput>? = checklistTitles?.map { StepInput(null, it) },
+) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistSteps, null, description, allowExtra)
 
 fun quantity(target: String, increment: String = "1") = Goal(n(target), "ml", n(increment), GoalMode.REACH)
 

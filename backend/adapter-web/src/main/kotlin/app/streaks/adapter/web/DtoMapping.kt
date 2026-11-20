@@ -2,6 +2,7 @@ package app.streaks.adapter.web
 
 import app.streaks.application.habit.DayView
 import app.streaks.application.habit.HabitCommand
+import app.streaks.application.habit.StepInput
 import app.streaks.application.habit.TodayView
 import app.streaks.domain.habit.DayCell
 import app.streaks.domain.habit.DomainError
@@ -70,7 +71,7 @@ fun HabitRequest.toCommand(): HabitCommand {
         kind = kind,
         schedule = schedule.toDomain(),
         goal = goal,
-        checklistTitles = checklist?.steps?.map { it.title },
+        checklistSteps = checklist?.steps?.map { StepInput(it.id, it.title) },
         checklistRequired = checklist?.required,
         description = description,
         allowExtra = allowExtra,

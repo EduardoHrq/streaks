@@ -2,6 +2,7 @@ package app.streaks.application.habit
 
 import app.streaks.domain.habit.DayState
 import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.GoalChange
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
@@ -26,12 +27,41 @@ class HabitUseCasesTest {
     }
 
     @Test
-    fun `checklist ganha ids estaveis ao editar`() {
+    fun `checklist mantem o id de quem vem com id e cria as novas`() {
         val h = u.create(me, command(checklistTitles = listOf("Alongar", "Correr")))
-        val edited = u.update(me, h.id, h.version, command(checklistTitles = listOf("Correr", "Banho")))
         val correr = h.checklist!!.steps.first { it.title == "Correr" }.id
+        val edited = u.update(me, h.id, h.version,
+            command(checklistSteps = listOf(StepInput(correr.value, "Correr"), StepInput(null, "Banho"))))
         assertEquals(correr, edited.checklist!!.steps.first { it.title == "Correr" }.id)
         assertEquals(2, edited.checklist!!.steps.size)
+    }
+
+    @Test
+    fun `renomear etapa com id mantem o id e o dia passado continua DONE`() {
+        val h = u.create(me, command(checklistTitles = listOf("Alongar", "Correr")))
+        val (a, c) = h.checklist!!.steps
+        u.setEntry(me, h.id, d("2026-11-18"), n("0"), setOf(a.id, c.id))
+        val edited = u.update(me, h.id, h.version,
+            command(checklistSteps = listOf(StepInput(a.id.value, "Alongar bem"), StepInput(c.id.value, "Correr"))))
+        assertEquals(listOf(a.id, c.id), edited.checklist!!.steps.map { it.id })
+        assertEquals("Alongar bem", edited.checklist!!.steps.first().title)
+        assertEquals(DayState.DONE, u.historyOf(me, h.id, d("2026-11-18"), d("2026-11-18")).single().state)
+    }
+
+    @Test
+    fun `id de etapa desconhecido e recusado`() {
+        val h = u.create(me, command(checklistTitles = listOf("Alongar")))
+        val error = assertFailsWith<DomainError.Invalid> {
+            u.update(me, h.id, h.version, command(checklistSteps = listOf(StepInput("nao-existe", "X"))))
+        }
+        assertEquals("checklist.steps", error.field)
+        assertEquals(ErrorCode.CHECKLIST_STEPS_UNKNOWN_ID, error.code)
+    }
+
+    @Test
+    fun `duas etapas com o mesmo titulo sao aceitas`() {
+        val h = u.create(me, command(checklistTitles = listOf("Série", "Série")))
+        assertEquals(2, h.checklist!!.steps.map { it.id }.toSet().size)
     }
 
     @Test

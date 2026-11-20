@@ -121,4 +121,18 @@ class HabitApiTest {
             .then().statusCode(404)
         asUser(theirs).delete("/api/habits/$id").then().statusCode(404)
     }
+
+    @Test
+    fun `renomear etapa com id devolve o mesmo id`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val body = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE",
+          "schedule":{"type":"DAILY"},"checklist":{"steps":[{"title":"Alongar"},{"title":"Correr"}]}}"""
+        val id = createHabit(cookie, body)
+        val stepId: String = asUser(cookie).get("/api/habits/$id").then().extract().path("checklist.steps[0].id")
+        val patch = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE","version":0,
+          "schedule":{"type":"DAILY"},"checklist":{"steps":[{"id":"$stepId","title":"Alongar bem"},{"title":"Força"}]}}"""
+        asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(200)
+            .body("checklist.steps[0].id", equalTo(stepId))
+            .body("checklist.steps[0].title", equalTo("Alongar bem"))
+    }
 }

@@ -1,12 +1,17 @@
 package app.streaks.application.habit
 
 import app.streaks.domain.habit.Checklist
+import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.Substep
 import app.streaks.domain.habit.SubstepId
 import java.util.UUID
+
+/** Uma etapa como chega do formulário: com [id] é uma etapa existente (talvez renomeada), sem [id] é nova. */
+data class StepInput(val id: String?, val title: String)
 
 data class HabitCommand(
     val name: String,
@@ -16,17 +21,22 @@ data class HabitCommand(
     val kind: HabitKind,
     val schedule: Schedule,
     val goal: Goal,
-    val checklistTitles: List<String>?,
+    val checklistSteps: List<StepInput>?,
     val checklistRequired: Int?,
     val description: String = "",
     val allowExtra: Boolean = false,
 ) {
-    /** Monta o checklist reaproveitando o id das etapas que mantêm o mesmo título. */
+    /** Monta o checklist mantendo a identidade das etapas que vêm com id, para o histórico continuar valendo. */
     internal fun checklist(previous: Checklist? = null): Checklist? {
-        val titles = checklistTitles?.map { it.trim() }?.takeIf { it.isNotEmpty() } ?: return null
-        val known = previous?.steps?.associateBy { it.title }.orEmpty()
+        val steps = checklistSteps?.takeIf { it.isNotEmpty() } ?: return null
+        val known = previous?.steps?.map { it.id.value }?.toSet().orEmpty()
         return Checklist(
-            titles.map { title -> Substep(known[title]?.id ?: SubstepId(UUID.randomUUID().toString()), title) },
+            steps.map { step ->
+                val id = step.id?.also {
+                    if (it !in known) throw DomainError.Invalid("checklist.steps", ErrorCode.CHECKLIST_STEPS_UNKNOWN_ID, "unknown step id")
+                } ?: UUID.randomUUID().toString()
+                Substep(SubstepId(id), step.title.trim())
+            },
             checklistRequired,
         )
     }
