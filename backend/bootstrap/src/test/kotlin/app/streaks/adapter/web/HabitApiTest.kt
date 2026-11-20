@@ -50,7 +50,7 @@ class HabitApiTest {
         val id = createHabit(cookie)
         val patch = WATER.replace("\"name\":\"Água\"", "\"name\":\"Água 2\",\"version\":0")
         asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(200).body("version", equalTo(1))
-        asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(409).body("error", equalTo("conflict"))
+        asUser(cookie).body(patch).patch("/api/habits/$id").then().statusCode(409).body("error", equalTo("conflict")).body("code", equalTo("habit.versionConflict"))
     }
 
     @Test
@@ -64,12 +64,21 @@ class HabitApiTest {
         val cookie = loginCookie(newUser(users, hasher))
         asUser(cookie).body(WATER.replace("\"Água\"", "\"\"")).post("/api/habits")
             .then().statusCode(422).body("error", equalTo("invalid")).body("field", equalTo("name"))
+            .body("code", equalTo("habit.name.length"))
     }
 
     @Test
     fun `json malformado da 422`() {
         val cookie = loginCookie(newUser(users, hasher))
         asUser(cookie).body("""{"name":""").post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("request.malformed"))
+    }
+
+    @Test
+    fun `erro de validacao devolve code e field precisos`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body(WATER.replace("\"target\":2000", "\"target\":0")).post("/api/habits")
+            .then().statusCode(422).body("code", equalTo("goal.target.positive")).body("field", equalTo("goal.target"))
     }
 
     @Test
@@ -95,7 +104,7 @@ class HabitApiTest {
         val mine = loginCookie(newUser(users, hasher))
         val theirs = loginCookie(newUser(users, hasher))
         val id = createHabit(mine)
-        asUser(theirs).get("/api/habits/$id").then().statusCode(404).body("error", equalTo("not_found"))
+        asUser(theirs).get("/api/habits/$id").then().statusCode(404).body("error", equalTo("not_found")).body("code", equalTo("notFound"))
         asUser(theirs).body(WATER.replace("\"name\":\"Água\"", "\"name\":\"X\",\"version\":0"))
             .patch("/api/habits/$id").then().statusCode(404)
         asUser(theirs).body("""{"value":1,"steps":[]}""").put("/api/habits/$id/entries/${todaySp()}")

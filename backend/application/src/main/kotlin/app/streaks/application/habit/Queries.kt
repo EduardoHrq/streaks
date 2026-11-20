@@ -4,6 +4,7 @@ import app.streaks.application.port.EntryRepository
 import app.streaks.application.port.HabitRepository
 import app.streaks.domain.habit.DayCell
 import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.HabitStats
 import app.streaks.domain.habit.currentStreak
@@ -36,7 +37,7 @@ class GetHabitHistory(private val habits: HabitRepository, private val entries: 
     operator fun invoke(user: User, id: HabitId, from: LocalDate, to: LocalDate): List<DayCell> {
         val habit = habits.require(user, id)
         val days = ChronoUnit.DAYS.between(from, to) + 1
-        if (days < 1 || days > MAX_DAYS) throw DomainError.Invalid("range", "must be 1..$MAX_DAYS days")
+        if (days < 1 || days > MAX_DAYS) throw DomainError.Invalid("range", ErrorCode.HISTORY_RANGE, "must be 1..$MAX_DAYS days")
         return historyOf(habit, entries.list(habit.id), user, clock).cells(from, to)
     }
 

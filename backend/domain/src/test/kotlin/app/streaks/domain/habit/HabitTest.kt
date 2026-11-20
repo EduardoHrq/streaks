@@ -7,47 +7,52 @@ import kotlin.test.assertFailsWith
 
 class HabitTest {
 
-    private fun invalid(field: String, block: () -> Unit) {
+    private fun invalid(field: String, code: String, block: () -> Unit) {
         val error = assertFailsWith<DomainError.Invalid> { block() }
         assertEquals(field, error.field)
+        assertEquals(code, error.code)
     }
 
     @Test
     fun `name vazio ou com mais de 80 caracteres e invalido`() {
-        invalid("name") { habit(name = " ") }
-        invalid("name") { habit(name = "x".repeat(81)) }
+        invalid("name", ErrorCode.HABIT_NAME_LENGTH) { habit(name = " ") }
+        invalid("name", ErrorCode.HABIT_NAME_LENGTH) { habit(name = "x".repeat(81)) }
         assertEquals("x".repeat(80), habit(name = "x".repeat(80)).name)
     }
 
     @Test
     fun `vezes por periodo fora do intervalo sao invalidas`() {
-        invalid("schedule") { Schedule.TimesPerWeek(0) }
-        invalid("schedule") { Schedule.TimesPerWeek(8) }
-        invalid("schedule") { Schedule.TimesPerMonth(32) }
+        invalid("schedule.times", "schedule.timesPerWeek.range") { Schedule.TimesPerWeek(0) }
+        invalid("schedule.times", "schedule.timesPerWeek.range") { Schedule.TimesPerWeek(8) }
+        invalid("schedule.times", "schedule.timesPerMonth.range") { Schedule.TimesPerMonth(32) }
     }
 
     @Test
     fun `dias da semana vazio e cada N invalidos`() {
-        invalid("schedule") { Schedule.Weekdays(emptySet()) }
-        invalid("schedule") { Schedule.EveryN(0, ScheduleUnit.DAYS, d("2026-11-01")) }
-        invalid("schedule") { Schedule.EveryN(1, ScheduleUnit.DAYS, d("2026-11-01"), monthWeekday = true) }
+        invalid("schedule.weekdays", "schedule.weekdays.empty") { Schedule.Weekdays(emptySet()) }
+        invalid("schedule.every", "schedule.every.min") { Schedule.EveryN(0, ScheduleUnit.DAYS, d("2026-11-01")) }
+        invalid("schedule.monthWeekday", "schedule.monthWeekday.unit") {
+            Schedule.EveryN(1, ScheduleUnit.DAYS, d("2026-11-01"), monthWeekday = true)
+        }
         Schedule.Weekdays(setOf(DayOfWeek.MONDAY))
         Schedule.EveryN(1, ScheduleUnit.MONTHS, d("2026-11-01"), monthWeekday = true)
     }
 
     @Test
     fun `regras da meta`() {
-        invalid("goal") { quantity("0", GoalMode.REACH) }
-        invalid("goal") { quantity("0", GoalMode.AT_MOST) }
-        invalid("goal") { quantity("8", increment = "0") }
+        invalid("goal.target", "goal.target.positive") { quantity("0", GoalMode.REACH) }
+        invalid("goal.target", "goal.target.positive") { quantity("0", GoalMode.AT_MOST) }
+        invalid("goal.target", "goal.target.negative") { quantity("-1", GoalMode.ANY_AMOUNT) }
+        invalid("goal.increment", "goal.increment.positive") { quantity("8", increment = "0") }
+        invalid("goal.unit", "goal.unit.length") { Goal(n("8"), "x".repeat(21), n("1"), GoalMode.REACH) }
         assertEquals(n("0"), quantity("0", GoalMode.ANY_AMOUNT).target)
     }
 
     @Test
     fun `valores com mais de 3 casas ou grandes demais sao invalidos`() {
-        invalid("goal") { quantity("0.0004") }
-        invalid("goal") { quantity("8", increment = "0.0001") }
-        invalid("goal") { quantity("1000000000") }
+        invalid("goal.target", "amount.format") { quantity("0.0004") }
+        invalid("goal.increment", "amount.format") { quantity("8", increment = "0.0001") }
+        invalid("goal.target", "amount.format") { quantity("1000000000") }
         assertEquals(n("0.125"), quantity("0.125").target)
     }
 
@@ -59,11 +64,14 @@ class HabitTest {
 
     @Test
     fun `checklist so em POSITIVE com 1 a 20 etapas e required valido`() {
-        invalid("checklist") { habit(kind = HabitKind.QUANTITATIVE, goal = quantity("8"), checklist = checklist(2)) }
-        invalid("checklist") { checklist(0) }
-        invalid("checklist") { checklist(21) }
-        invalid("checklist") { checklist(3, required = 0) }
-        invalid("checklist") { checklist(3, required = 4) }
+        invalid("checklist", "habit.checklist.kind") {
+            habit(kind = HabitKind.QUANTITATIVE, goal = quantity("8"), checklist = checklist(2))
+        }
+        invalid("checklist.steps", "checklist.steps.count") { checklist(0) }
+        invalid("checklist.steps", "checklist.steps.count") { checklist(21) }
+        invalid("checklist.required", "checklist.required.range") { checklist(3, required = 0) }
+        invalid("checklist.required", "checklist.required.range") { checklist(3, required = 4) }
+        invalid("checklist.steps", "checklist.step.title") { Substep(SubstepId("a"), " ") }
         assertEquals(2, habit(checklist = checklist(3, required = 2)).checklist?.required)
     }
 

@@ -5,6 +5,7 @@ import app.streaks.application.port.HabitRepository
 import app.streaks.application.port.IdempotencyStore
 import app.streaks.domain.habit.DomainError
 import app.streaks.domain.habit.Entry
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.HabitId
 import app.streaks.domain.habit.SubstepId
 import app.streaks.domain.habit.isStorableAmount
@@ -18,10 +19,10 @@ class SetEntry(private val habits: HabitRepository, private val entries: EntryRe
         val habit = habits.require(user, id)
         requireNotFuture(day, user, clock)
         if (value.signum() < 0 || !value.isStorableAmount()) {
-            throw DomainError.Invalid("value", "must be >= 0, at most 3 decimal places and below 1,000,000,000")
+            throw DomainError.Invalid("value", ErrorCode.ENTRY_VALUE_INVALID, "must be >= 0, at most 3 decimal places and below 1,000,000,000")
         }
         val known = habit.checklist?.steps?.map { it.id }?.toSet().orEmpty()
-        if (!known.containsAll(steps)) throw DomainError.Invalid("steps", "unknown step")
+        if (!known.containsAll(steps)) throw DomainError.Invalid("steps", ErrorCode.ENTRY_STEPS_UNKNOWN, "unknown step")
         if (value.signum() == 0 && steps.isEmpty()) {
             entries.delete(habit.id, day)
         } else {
@@ -41,7 +42,7 @@ class IncrementEntry(
         val habit = habits.require(user, id)
         requireNotFuture(day, user, clock)
         if (idempotencyKey.isBlank() || idempotencyKey.length > 100) {
-            throw DomainError.Invalid("idempotencyKey", "must be 1..100 chars")
+            throw DomainError.Invalid("idempotencyKey", ErrorCode.ENTRY_IDEMPOTENCY_KEY_LENGTH, "must be 1..100 chars")
         }
         return idempotency.once(
             user.id,

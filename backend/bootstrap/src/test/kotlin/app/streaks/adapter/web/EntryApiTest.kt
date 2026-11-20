@@ -19,7 +19,7 @@ class EntryApiTest {
         val cookie = loginCookie(newUser(users, hasher))
         val id = createHabit(cookie)
         asUser(cookie).body("""{"value":1,"steps":[]}""").put("/api/habits/$id/entries/${todaySp().plusDays(2)}")
-            .then().statusCode(422).body("error", equalTo("future_date"))
+            .then().statusCode(422).body("error", equalTo("future_date")).body("code", equalTo("entry.futureDate"))
     }
 
     @Test

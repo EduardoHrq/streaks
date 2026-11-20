@@ -31,7 +31,7 @@ class AuthApiTest {
         val email = newUser(users, hasher)
         given().contentType(ContentType.JSON).body("""{"email":"$email","password":"errada-errada"}""")
             .post("/api/auth/login")
-            .then().statusCode(401).body("error", equalTo("unauthorized"))
+            .then().statusCode(401).body("error", equalTo("unauthorized")).body("code", equalTo("auth.invalidCredentials"))
     }
 
     @Test
@@ -66,6 +66,6 @@ class AuthApiTest {
         asUser(cookie).body("""{"weekStart":"SUNDAY"}""").patch("/api/me/settings")
             .then().statusCode(200).body("weekStart", equalTo("SUNDAY"))
         asUser(cookie).body("""{"timezone":"Marte/Base"}""").patch("/api/me/settings")
-            .then().statusCode(422).body("field", equalTo("timezone"))
+            .then().statusCode(422).body("field", equalTo("timezone")).body("code", equalTo("settings.timezone.unknown"))
     }
 }

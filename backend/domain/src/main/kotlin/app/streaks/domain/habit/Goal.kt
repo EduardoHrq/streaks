@@ -8,15 +8,14 @@ enum class GoalMode { REACH, ANY_AMOUNT, AT_MOST }
 data class Goal(val target: BigDecimal, val unit: String, val increment: BigDecimal, val mode: GoalMode) {
     init {
         if (mode == GoalMode.ANY_AMOUNT) {
-            check(target.signum() >= 0, "goal") { "target must be >= 0" }
+            check(target.signum() >= 0, "goal.target", ErrorCode.GOAL_TARGET_NEGATIVE) { "target must be >= 0" }
         } else {
-            check(target.signum() > 0, "goal") { "target must be > 0" }
+            check(target.signum() > 0, "goal.target", ErrorCode.GOAL_TARGET_POSITIVE) { "target must be > 0" }
         }
-        check(increment.signum() > 0, "goal") { "increment must be > 0" }
-        check(target.isStorableAmount() && increment.isStorableAmount(), "goal") {
-            "at most 3 decimal places and below 1,000,000,000"
-        }
-        check(unit.length <= 20, "goal") { "unit too long" }
+        check(increment.signum() > 0, "goal.increment", ErrorCode.GOAL_INCREMENT_POSITIVE) { "increment must be > 0" }
+        check(target.isStorableAmount(), "goal.target", ErrorCode.AMOUNT_FORMAT) { AMOUNT_RULE }
+        check(increment.isStorableAmount(), "goal.increment", ErrorCode.AMOUNT_FORMAT) { AMOUNT_RULE }
+        check(unit.length <= 20, "goal.unit", ErrorCode.GOAL_UNIT_LENGTH) { "unit too long" }
     }
 
     companion object {
@@ -25,6 +24,8 @@ data class Goal(val target: BigDecimal, val unit: String, val increment: BigDeci
 }
 
 data class GoalChange(val validFrom: LocalDate, val target: BigDecimal, val previousTarget: BigDecimal)
+
+private const val AMOUNT_RULE = "at most 3 decimal places and below 1,000,000,000"
 
 private val MAX_AMOUNT = BigDecimal("1000000000")
 

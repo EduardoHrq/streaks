@@ -87,6 +87,6 @@ data class SettingsRequest(val timezone: String? = null, val weekStart: DayOfWee
 
 data class ReorderRequest(val ids: List<String>)
 
-data class ErrorDto(val error: String, val field: String? = null, val message: String)
+data class ErrorDto(val error: String, val code: String, val field: String? = null, val message: String)
 
 data class WhoAmIDto(val pod: String, val version: String)

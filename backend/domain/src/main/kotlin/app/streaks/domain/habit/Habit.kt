@@ -22,10 +22,10 @@ data class Habit(
     val version: Long,
 ) {
     init {
-        check(name.isNotBlank() && name.length <= 80, "name") { "name must be 1..80 chars" }
-        check(category.length <= 40, "category") { "category too long" }
-        check(checklist == null || kind == HabitKind.POSITIVE, "checklist") { "checklist only for POSITIVE habits" }
-        check(kind != HabitKind.NEGATIVE || goal == Goal.SINGLE, "goal") { "NEGATIVE habits have no goal" }
+        check(name.isNotBlank() && name.length <= 80, "name", ErrorCode.HABIT_NAME_LENGTH) { "name must be 1..80 chars" }
+        check(category.length <= 40, "category", ErrorCode.HABIT_CATEGORY_LENGTH) { "category too long" }
+        check(checklist == null || kind == HabitKind.POSITIVE, "checklist", ErrorCode.HABIT_CHECKLIST_KIND) { "checklist only for POSITIVE habits" }
+        check(kind != HabitKind.NEGATIVE || goal == Goal.SINGLE, "goal", ErrorCode.HABIT_NEGATIVE_GOAL) { "NEGATIVE habits have no goal" }
     }
 
     fun changeTarget(newTarget: BigDecimal, effectiveFrom: LocalDate): Habit {

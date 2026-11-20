@@ -60,7 +60,7 @@ class HabitResource(
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     fun update(@PathParam("id") id: String, body: HabitRequest): HabitDto {
-        val version = body.version ?: throw DomainError.Invalid("version", "required")
+        val version = body.version ?: throw DomainError.Invalid("version", app.streaks.domain.habit.ErrorCode.REQUEST_REQUIRED, "required")
         return update(current.user, parseHabitId(id), version, body.toCommand()).toDto()
     }
 

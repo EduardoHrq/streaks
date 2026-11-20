@@ -5,6 +5,7 @@ import app.streaks.application.habit.HabitCommand
 import app.streaks.application.habit.TodayView
 import app.streaks.domain.habit.DayCell
 import app.streaks.domain.habit.DomainError
+import app.streaks.domain.habit.ErrorCode
 import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.GoalMode
 import app.streaks.domain.habit.Habit
@@ -20,17 +21,17 @@ import java.time.format.DateTimeParseException
 import java.util.UUID
 
 internal inline fun <reified E : Enum<E>> enumOf(field: String, value: String?): E =
-    enumValues<E>().firstOrNull { it.name == value } ?: throw DomainError.Invalid(field, "unknown value '$value'")
+    enumValues<E>().firstOrNull { it.name == value } ?: throw DomainError.Invalid(field, ErrorCode.REQUEST_UNKNOWN_VALUE, "unknown value '$value'")
 
 internal fun parseHabitId(raw: String): HabitId =
     try { HabitId(UUID.fromString(raw)) } catch (e: IllegalArgumentException) { throw DomainError.NotFound("habit") }
 
 internal fun parseDate(field: String, raw: String?): LocalDate =
-    try { LocalDate.parse(raw ?: throw DomainError.Invalid(field, "required")) }
-    catch (e: DateTimeParseException) { throw DomainError.Invalid(field, "expected yyyy-MM-dd") }
+    try { LocalDate.parse(raw ?: throw DomainError.Invalid(field, ErrorCode.REQUEST_REQUIRED, "required")) }
+    catch (e: DateTimeParseException) { throw DomainError.Invalid(field, ErrorCode.REQUEST_DATE_FORMAT, "expected yyyy-MM-dd") }
 
 fun ScheduleDto.toDomain(): Schedule {
-    fun <T> req(name: String, v: T?): T = v ?: throw DomainError.Invalid("schedule", "$name is required")
+    fun <T> req(name: String, v: T?): T = v ?: throw DomainError.Invalid("schedule.$name", ErrorCode.REQUEST_REQUIRED, "$name is required")
     return when (type) {
         "DAILY" -> Schedule.Daily
         "TIMES_PER_WEEK" -> Schedule.TimesPerWeek(req("times", times))
@@ -38,12 +39,12 @@ fun ScheduleDto.toDomain(): Schedule {
         "WEEKDAYS" -> Schedule.Weekdays(req("weekdays", weekdays).toSet())
         "EVERY_N" -> Schedule.EveryN(
             every = req("every", every),
-            unit = enumOf<ScheduleUnit>("schedule", req("unit", unit)),
+            unit = enumOf<ScheduleUnit>("schedule.unit", req("unit", unit)),
             start = req("start", start),
             fromLastDone = fromLastDone ?: false,
             monthWeekday = monthWeekday ?: false,
         )
-        else -> throw DomainError.Invalid("schedule", "unknown type '$type'")
+        else -> throw DomainError.Invalid("schedule.type", ErrorCode.REQUEST_UNKNOWN_VALUE, "unknown type '$type'")
     }
 }
 
@@ -60,7 +61,7 @@ fun Schedule.toDto(): ScheduleDto = when (this) {
 
 fun HabitRequest.toCommand(): HabitCommand {
     val kind = enumOf<HabitKind>("kind", kind)
-    val goal = goal?.let { Goal(it.target, it.unit, it.increment, enumOf<GoalMode>("goal", it.mode)) } ?: Goal.SINGLE
+    val goal = goal?.let { Goal(it.target, it.unit, it.increment, enumOf<GoalMode>("goal.mode", it.mode)) } ?: Goal.SINGLE
     return HabitCommand(
         name = name,
         icon = icon,
