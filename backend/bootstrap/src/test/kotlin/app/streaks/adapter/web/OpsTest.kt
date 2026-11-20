@@ -32,4 +32,13 @@ class OpsTest {
         val cookie = loginCookie(newUser(users, hasher))
         asUser(cookie).get("/api/whoami").then().statusCode(200).body("pod", equalTo("local"))
     }
+
+    @Test
+    fun `openapi publica os estados do dia e os modos da meta`() {
+        given().queryParam("format", "json").get("/q/openapi").then().statusCode(200)
+            .body(containsString("\"TODAY_PENDING\""))
+            .body(containsString("\"AT_MOST\""))
+            .body(containsString("\"EVERY_N\""))
+            .body(containsString("\"QUANTITATIVE\""))
+    }
 }

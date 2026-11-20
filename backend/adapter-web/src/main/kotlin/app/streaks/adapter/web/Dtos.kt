@@ -1,21 +1,26 @@
 package app.streaks.adapter.web
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 
 data class ScheduleDto(
+    @field:Schema(enumeration = ["DAILY", "TIMES_PER_WEEK", "TIMES_PER_MONTH", "WEEKDAYS", "EVERY_N"])
     val type: String,
     val times: Int? = null,
     val weekdays: List<DayOfWeek>? = null,
     val every: Int? = null,
+    @field:Schema(enumeration = ["DAYS", "WEEKS", "MONTHS"])
     val unit: String? = null,
     val start: LocalDate? = null,
     val fromLastDone: Boolean? = null,
     val monthWeekday: Boolean? = null,
 )
 
-data class GoalDto(val target: BigDecimal, val unit: String = "", val increment: BigDecimal = BigDecimal.ONE, val mode: String = "REACH")
+data class GoalDto(val target: BigDecimal, val unit: String = "", val increment: BigDecimal = BigDecimal.ONE,
+    @field:Schema(enumeration = ["REACH", "ANY_AMOUNT", "AT_MOST"]) val mode: String = "REACH",
+)
 
 data class StepDto(val id: String, val title: String)
 
@@ -27,6 +32,7 @@ data class HabitDto(
     val icon: String,
     val color: String,
     val category: String,
+    @field:Schema(enumeration = ["POSITIVE", "NEGATIVE", "QUANTITATIVE"])
     val kind: String,
     val schedule: ScheduleDto,
     val goal: GoalDto,
@@ -47,6 +53,7 @@ data class HabitRequest(
     val icon: String = "target",
     val color: String = "#64748b",
     val category: String = "",
+    @field:Schema(enumeration = ["POSITIVE", "NEGATIVE", "QUANTITATIVE"])
     val kind: String,
     val schedule: ScheduleDto,
     val goal: GoalDto? = null,
@@ -58,6 +65,7 @@ data class HabitRequest(
 
 data class DayCellDto(
     val date: LocalDate,
+    @field:Schema(enumeration = ["DONE", "PARTIAL", "MISSED", "TODAY_PENDING", "OFF", "COVERED", "RELAPSE", "BEFORE_START", "FUTURE"])
     val state: String,
     val laps: Int?,
     val fraction: Double?,
