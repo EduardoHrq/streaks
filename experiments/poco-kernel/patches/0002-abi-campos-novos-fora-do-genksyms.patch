@@ -1,0 +1,148 @@
+ok
+diff --git a/include/linux/cgroup-defs.h b/include/linux/cgroup-defs.h
+index b77739378..dad216686 100644
+--- a/include/linux/cgroup-defs.h
++++ b/include/linux/cgroup-defs.h
+@@ -39,10 +39,12 @@ struct poll_table_struct;
+ 
+ /* define the enumeration of all cgroup subsystems */
+ #define SUBSYS(_x) _x ## _cgrp_id,
++#define CGROUP_SUBSYS_ENUM	/* streaks/poco-kernel: ver cgroup_subsys.h */
+ enum cgroup_subsys_id {
+ #include <linux/cgroup_subsys.h>
+ 	CGROUP_SUBSYS_COUNT,
+ };
++#undef CGROUP_SUBSYS_ENUM
+ #undef SUBSYS
+ 
+ /* bits in struct cgroup_subsys_state flags field */
+diff --git a/include/linux/cgroup_subsys.h b/include/linux/cgroup_subsys.h
+index 8996c0925..f0eaf7cb4 100644
+--- a/include/linux/cgroup_subsys.h
++++ b/include/linux/cgroup_subsys.h
+@@ -33,10 +33,6 @@ SUBSYS(io)
+ SUBSYS(memory)
+ #endif
+ 
+-#if IS_ENABLED(CONFIG_CGROUP_DEVICE)
+-SUBSYS(devices)
+-#endif
+-
+ #if IS_ENABLED(CONFIG_CGROUP_FREEZER)
+ SUBSYS(freezer)
+ #endif
+@@ -57,10 +53,6 @@ SUBSYS(net_prio)
+ SUBSYS(hugetlb)
+ #endif
+ 
+-#if IS_ENABLED(CONFIG_CGROUP_PIDS)
+-SUBSYS(pids)
+-#endif
+-
+ #if IS_ENABLED(CONFIG_CGROUP_RDMA)
+ SUBSYS(rdma)
+ #endif
+@@ -72,6 +64,21 @@ SUBSYS(rdma)
+ SUBSYS(debug)
+ #endif
+ 
++/*
++ * streaks/poco-kernel: ligados depois da ROM. No fim, os ids de fábrica não mudam;
++ * fora do genksyms só no enum (cgroup-defs.h), CGROUP_SUBSYS_COUNT e os CRCs
++ * ficam iguais aos de fábrica; nos exports eles aparecem e ganham CRC próprio.
++ */
++#if !(defined(__GENKSYMS__) && defined(CGROUP_SUBSYS_ENUM))
++#if IS_ENABLED(CONFIG_CGROUP_DEVICE)
++SUBSYS(devices)
++#endif
++
++#if IS_ENABLED(CONFIG_CGROUP_PIDS)
++SUBSYS(pids)
++#endif
++#endif
++
+ /*
+  * DO NOT ADD ANY SUBSYSTEM WITHOUT EXPLICIT ACKS FROM CGROUP MAINTAINERS.
+  */
+diff --git a/include/linux/sched.h b/include/linux/sched.h
+index f17af15b2..757c64ce5 100644
+--- a/include/linux/sched.h
++++ b/include/linux/sched.h
+@@ -1027,10 +1027,6 @@ struct task_struct {
+ 
+ 	struct nameidata		*nameidata;
+ 
+-#ifdef CONFIG_SYSVIPC
+-	struct sysv_sem			sysvsem;
+-	struct sysv_shm			sysvshm;
+-#endif
+ #ifdef CONFIG_DETECT_HUNG_TASK
+ 	unsigned long			last_switch_count;
+ #endif
+@@ -1401,6 +1397,16 @@ struct task_struct {
+ 	 *
+ 	 * Do not put anything below here!
+ 	 */
++
++	/*
++	 * streaks/poco-kernel: SysV IPC ligado depois da ROM. Fica no fim (no arm64 o
++	 * thread_struct tem tamanho fixo) e escondido do genksyms, para os offsets e os
++	 * CRCs que os módulos de /vendor conhecem não mudarem.
++	 */
++#if defined(CONFIG_SYSVIPC) && !defined(__GENKSYMS__)
++	struct sysv_sem			sysvsem;
++	struct sysv_shm			sysvshm;
++#endif
+ };
+ 
+ static inline struct pid *task_pid(struct task_struct *task)
+diff --git a/include/linux/sched/user.h b/include/linux/sched/user.h
+index 0dcf4e480..89a92389d 100644
+--- a/include/linux/sched/user.h
++++ b/include/linux/sched/user.h
+@@ -19,10 +19,6 @@ struct user_struct {
+ #endif
+ #ifdef CONFIG_EPOLL
+ 	atomic_long_t epoll_watches; /* The number of file descriptors currently watched */
+-#endif
+-#ifdef CONFIG_POSIX_MQUEUE
+-	/* protected by mq_lock	*/
+-	unsigned long mq_bytes;	/* How many bytes can be allocated to mqueue? */
+ #endif
+ 	unsigned long locked_shm; /* How many pages of mlocked shm ? */
+ 	unsigned long unix_inflight;	/* How many files in flight in unix sockets */
+@@ -41,6 +37,12 @@ struct user_struct {
+     defined(CONFIG_NET)
+ 	atomic_long_t locked_vm;
+ #endif
++
++	/* streaks/poco-kernel: no fim e fora do genksyms (ABI dos módulos de /vendor). */
++#if defined(CONFIG_POSIX_MQUEUE) && !defined(__GENKSYMS__)
++	/* protected by mq_lock	*/
++	unsigned long mq_bytes;	/* How many bytes can be allocated to mqueue? */
++#endif
+ };
+ 
+ extern int uids_sysfs_init(void);
+diff --git a/kernel/sched/sched.h b/kernel/sched/sched.h
+index 35b68c215..7a13e772d 100644
+--- a/kernel/sched/sched.h
++++ b/kernel/sched/sched.h
+@@ -283,7 +283,7 @@ struct rt_rq;
+ extern struct list_head task_groups;
+ 
+ struct cfs_bandwidth {
+-#ifdef CONFIG_CFS_BANDWIDTH
++#if defined(CONFIG_CFS_BANDWIDTH) && !defined(__GENKSYMS__) /* streaks/poco-kernel: ABI */
+ 	raw_spinlock_t lock;
+ 	ktime_t period;
+ 	u64 quota, runtime;
+@@ -498,7 +498,7 @@ struct cfs_rq {
+ 	struct list_head leaf_cfs_rq_list;
+ 	struct task_group *tg;	/* group that "owns" this runqueue */
+ 
+-#ifdef CONFIG_CFS_BANDWIDTH
++#if defined(CONFIG_CFS_BANDWIDTH) && !defined(__GENKSYMS__) /* streaks/poco-kernel: ABI */
+ 	int runtime_enabled;
+ 	s64 runtime_remaining;
+ 
