@@ -18,3 +18,25 @@ export DOCKER_RAMDISK=true
 # Containers com --restart (ex.: portainer) sobem junto.
 setsid dockerd > /var/log/dockerd.log 2>&1 < /dev/null &
 echo "dockerd iniciado (pid $!)"
+
+# k3s usa o Docker como runtime: espera o dockerd responder (até 1 min).
+i=0
+until docker info > /dev/null 2>&1; do
+  i=$((i + 1)); [ $i -gt 60 ] && { echo "dockerd não respondeu"; exit 1; }
+  sleep 1
+done
+
+# Encaminhamento da rede dos pods. Com br_netfilter, até pod -> pod na mesma bridge passa
+# pela corrente FORWARD, que é a do Android: policy DROP e tetherctrl_FORWARD terminando em
+# DROP. O Docker e o kube-proxy inserem suas regras no topo; o flannel acrescenta a
+# FLANNEL-FWD no fim, depois do DROP, e ela nunca é alcançada. Aceitar 10.42/16 no topo.
+for dir in -s -d; do
+  iptables -C FORWARD $dir 10.42.0.0/16 -j ACCEPT 2>/dev/null \
+    || iptables -I FORWARD 1 $dir 10.42.0.0/16 -j ACCEPT 2>/dev/null
+done
+
+# Flags em /etc/rancher/k3s/config.yaml.
+if [ -x /usr/local/bin/k3s ]; then
+  setsid k3s server > /var/log/k3s.log 2>&1 < /dev/null &
+  echo "k3s iniciado (pid $!)"
+fi

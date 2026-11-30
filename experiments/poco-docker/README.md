@@ -85,12 +85,12 @@ docker run --rm hello-world
 ## Subir sozinho no boot
 
 Módulo Magisk em `magisk-module/` (o `service.sh` faz a parte Android: SELinux, loop, montagens, regras de rota)
-e o script `debian/streaks-docker-start` (a parte Linux: cgroups e dockerd). O loop passa a ter
+e o script `debian/streaks-docker-start` (a parte Linux: cgroups, dockerd e k3s). O loop passa a ter
 número fixo, `loop200` (minor 1600). Log do boot em `/data/linux/boot.log`.
 
 ```bash
 # no Mac (pasta do repositório)
-scp -P 8022 -r experiments/poco-docker/magisk-module experiments/poco-docker/debian/streaks-docker-start u0_a274@192.168.3.111:
+scp -P 8022 -r experiments/poco-docker/magisk-module experiments/poco-docker/debian/streaks-docker-start experiments/poco-docker/debian/k3s-config.yaml u0_a274@192.168.3.111:
 
 # no celular, como root (su)
 H=/data/data/com.termux/files/home
@@ -99,6 +99,8 @@ cp $H/magisk-module/module.prop $H/magisk-module/service.sh /data/adb/modules/st
 chmod 755 /data/adb/modules/streaks-docker/service.sh
 cp $H/streaks-docker-start /data/linux/root/usr/local/sbin/
 chmod 755 /data/linux/root/usr/local/sbin/streaks-docker-start
+mkdir -p /data/linux/root/etc/rancher/k3s
+cp $H/k3s-config.yaml /data/linux/root/etc/rancher/k3s/config.yaml
 ```
 
 Desligar sem desinstalar: Magisk → Módulos → desativar "Streaks Docker".
@@ -122,10 +124,63 @@ chmod +x ~/.termux/boot/start-sshd
 `termux-wake-lock` impede o processador de dormir com a tela apagada (sem ele o Android
 congela o Termux e o SSH para de responder).
 
+## k3s (Kubernetes de um nó)
+
+Binário único: API server, scheduler, controller-manager, kubelet, kube-proxy, flannel,
+CoreDNS, Traefik e sqlite no lugar do etcd. Aqui o nó é control plane e worker ao mesmo tempo,
+e os pods rodam no Docker de cima (`docker ps` mostra os containers `k8s_...`).
+
+```bash
+# dentro do Debian (uma vez)
+V=$(curl -sL -o /dev/null -w '%{url_effective}' https://update.k3s.io/v1-release/channels/stable | sed 's|.*/||')
+curl -L -o /usr/local/bin/k3s "https://github.com/k3s-io/k3s/releases/download/$V/k3s-arm64"
+chmod +x /usr/local/bin/k3s
+k3s check-config                               # único "fail": XT_MATCH_IPVS (ver travas)
+mkdir -p /etc/rancher/k3s && cp k3s-config.yaml /etc/rancher/k3s/config.yaml
+```
+
+As flags ficam em `debian/k3s-config.yaml` (cada uma comentada). O `streaks-docker-start` sobe o
+k3s no boot depois que o dockerd responde; log em `/var/log/k3s.log`.
+
+```bash
+k3s kubectl get nodes -o wide                  # localhost Ready, runtime docker://
+k3s kubectl get pods -A                        # coredns, traefik, metrics-server... 1/1
+```
+
+Testado com v1.37.2+k3s1.
+
+Do Mac: copiar `/etc/rancher/k3s/k3s.yaml` (tem a chave de administrador: não imprimir nem
+commitar) para `~/.kube/poco.yaml`, trocar `127.0.0.1` pelo IP do celular e `default` por
+`poco`, e chamar sempre com `--kubeconfig ~/.kube/poco.yaml` (alias `kpoco`; sem isso o
+`kubectl` usa o contexto padrão do `~/.kube/config`, que é outro cluster). Primeiro app: `k8s/whoami.yaml` (Deployment com
+3 réplicas, Service e Ingress no Traefik em `http://<celular>/whoami`).
+
+### As travas do k3s
+
+| Sintoma | Causa | Ajuste |
+|---|---|---|
+| `check-config`: `CONFIG_NETFILTER_XT_MATCH_IPVS: missing (fail)` | match de iptables usado pelo controlador de NetworkPolicy (kube-router) | `disable-network-policy: true`; recompilar com `IP_VS` + `XT_MATCH_IPVS` se um dia quiser NetworkPolicy |
+| nó sem IP / flannel sem interface | o k3s procura a rota padrão na tabela `main`; no Android ela fica na tabela `wlan0` | `node-ip` e `flannel-iface: wlan0` |
+| kubelet recusa subir | Kubernetes novo rejeita cgroup v1 e swap (zram) por padrão | `kubelet-arg: fail-cgroupv1=false, fail-swap-on=false` |
+| `ip rule add ... lookup wlan0` dentro do Debian: `invalid table ID` (e `ip rule` mostra `lookup 1032`) | o nome `wlan0` só existe em `/data/misc/net/rt_tables`, que só o `ip` do Android lê; o número (1000 + índice da interface) pode mudar | criar as regras pelo Android (Termux/`service.sh`), pelo nome |
+| coredns e traefik `0/1`, reiniciando; log do coredns: `Local health request to "http://:8080/health" failed: context deadline exceeded` | o filtro eBPF do Android (preso à raiz dos cgroups, vale dentro dos containers) trata uid ≥ 10000 como app; com o Doze ligado (`dumpsys connectivity trafficcontroller` → `ownerMatch configuration: ... DOZABLE_MATCH`) só passam os uids da lista de permitidos. Esses pods rodam como 65532 e perdiam até o `lo`. Teste: `docker run --user 9999` passa, `--user 65532` não | `dumpsys deviceidle disable` (no `service.sh`, não sobrevive ao reboot) |
+| metrics-server `0/1` (`no metrics to serve`); `/metrics/resource` do kubelet lista os containers com CPU e memória `0`; `docker stats` `0B`; dockerd.log: `loading cgroup for <pid>: cgroups: cannot find cgroup mount destination` | quem mede é o shim do containerd: ele lê `/proc/<pid>/cgroup` e, para cada hierarquia ali, procura a montagem; `cpuset` e `schedtune` não estão montados no chroot e ele desiste do container. (O cAdvisor do kubelet vê os cgroups, mas sem rótulos: o suporte a Docker saiu do kubelet no 1.24, então ele depende do que o Docker informa) | **pendente**: montar `schedtune` é fácil; `cpuset` precisa de ajuste no kernel (ver pendências) |
+| pod → pod (mesmo sem NAT), pod → Service, DNS dos pods e Mac → Traefik: timeout. `iptables -L FORWARD -v`: os pacotes terminam no `tetherctrl_FORWARD` (`-j DROP`); `FLANNEL-FWD` com 0 pacotes | com `br_netfilter` (`bridge-nf-call-iptables=1`) até o tráfego dentro da `cni0` passa pela `FORWARD` do Android (policy DROP, tetherctrl terminando em DROP). Docker e kube-proxy inserem no topo; o flannel acrescenta no fim, depois do DROP | `iptables -I FORWARD 1 -s 10.42.0.0/16 -j ACCEPT` e o mesmo com `-d` (no `streaks-docker-start`) |
+| `docker run --user 10000` sem rede mesmo sem Doze | segundo filtro: na criação do socket, o Android nega rede a uid de app instalado sem a permissão `INTERNET`; uid fora do mapa passa | não usar uid 10000–19999 em pods |
+
 ## Pendências
+
+- **Rodada de kernel** (um flash só):
+  - `cpuset` com prefixo: o Android monta o cpuset com `noprefix` (arquivos `cpus`, `mems`), e o
+    runc e o kubelet procuram `cpuset.cpus`. Ideia: no `kernel/cgroup/cpuset.c`, registrar também
+    as entradas com o nome prefixado (apelidos dos mesmos handlers). Com isso o cpuset pode ser
+    montado no chroot (`-o cpuset,noprefix`, mesmas opções do Android) junto com o `schedtune`, o
+    shim volta a medir os containers e o metrics-server (`kubectl top`, HPA) funciona.
+  - `IP_VS` + `NETFILTER_XT_MATCH_IPVS`: NetworkPolicy (kube-router) e o modo IPVS do kube-proxy.
 
 - **Rede só pelo Wi-Fi**: a regra de ida aponta para a tabela `wlan0`; sem Wi-Fi (só dados
   móveis, `rmnet_data*`) os containers ficam sem internet. Para um servidor em casa, serve.
-- **k3s**: os pods usam outra rede (`cni0`, `10.42.0.0/16`) e vão precisar das mesmas duas regras.
+- **Terminal de verdade no Debian**: o `su -c` não dá TTY próprio, então não há controle de jobs
+  e um `Ctrl+C` derruba a sessão inteira. Um `sshd` dentro do Debian (porta 2222) resolve.
 - **Sem `DOCKER_RAMDISK`**: rodar o chroot num namespace de montagem próprio, com `/` privado,
   para o `pivot_root` funcionar sem afetar o Android.

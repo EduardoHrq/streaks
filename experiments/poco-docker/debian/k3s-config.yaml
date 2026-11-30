@@ -1,0 +1,24 @@
+# /etc/rancher/k3s/config.yaml dentro do Debian. O "k3s server" lê este arquivo sozinho:
+# cada chave é uma flag sem os "--" (docker: true == --docker).
+
+# Pods no Docker (via cri-dockerd embutido) em vez do containerd do k3s: o runc do
+# containerd bateria no mesmo "pivot_root: invalid argument" que o Docker já contorna.
+docker: true
+
+# O controlador de NetworkPolicy (kube-router) precisa de CONFIG_NETFILTER_XT_MATCH_IPVS,
+# que o kernel não tem. Pods, Services e Ingress funcionam sem ele.
+disable-network-policy: true
+
+# O k3s acha o IP do nó pela rota padrão da tabela main, que no Android é vazia (a rota
+# padrão fica na tabela wlan0). Por isso IP e interface vão explícitos. Reservar este IP
+# no DHCP do roteador.
+node-ip: 192.168.3.111
+flannel-iface: wlan0
+
+# Kubernetes novo recusa cgroup v1 e swap (o zram do Android) por padrão.
+kubelet-arg:
+  - fail-cgroupv1=false
+  - fail-swap-on=false
+
+# kubeconfig legível, para copiar para o Mac.
+write-kubeconfig-mode: "0644"

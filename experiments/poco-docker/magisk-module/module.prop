@@ -1,6 +1,6 @@
 id=streaks-docker
 name=Streaks Docker
-version=v2
-versionCode=2
+version=v3
+versionCode=3
 author=streaks
-description=A cada boot: monta o Debian de /data/linux, libera a rede dos containers e sobe o Docker (log em /data/linux/boot.log)
+description=A cada boot: monta o Debian de /data/linux, libera a rede dos containers, desliga o Doze e sobe o Docker e o k3s (log em /data/linux/boot.log)

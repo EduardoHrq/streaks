@@ -1,0 +1,71 @@
+# Primeiro app no k3s do celular. O traefik/whoami responde com dados da requisição e o
+# nome do pod (Hostname), então dá para ver qual réplica atendeu cada pedido.
+#
+#   kubectl apply -f experiments/poco-docker/k8s/whoami.yaml
+#   kubectl delete -f experiments/poco-docker/k8s/whoami.yaml
+---
+# Deployment: o estado desejado ("3 cópias deste pod"). O controller-manager cria um
+# ReplicaSet, que cria e repõe os pods até a contagem bater.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  labels:
+    app: whoami
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: whoami            # quais pods são "meus": os que têm este rótulo
+  template:                  # o molde de cada pod
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.10.1
+          ports:
+            - containerPort: 80
+          resources:
+            requests:        # o que o scheduler reserva no nó
+              cpu: 10m       # 1% de um núcleo
+              memory: 16Mi
+            limits:
+              memory: 32Mi   # passou disso, o kernel mata o container (OOM)
+          readinessProbe:    # só entra no Service quando /health responde
+            httpGet:
+              path: /health
+              port: 80
+---
+# Service: um IP e um nome DNS fixos (whoami.default.svc.cluster.local) na frente dos
+# pods, que nascem e morrem com IPs diferentes. O kube-proxy vira isso em regras de
+# iptables que sorteiam um pod a cada conexão.
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+spec:
+  selector:
+    app: whoami              # manda para os pods com este rótulo (e prontos)
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# Ingress: a porta de entrada HTTP de fora do cluster. O Traefik (já instalado pelo k3s,
+# nas portas 80/443 do celular) lê isto e encaminha http://<celular>/whoami para o Service.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /whoami
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami
+                port:
+                  number: 80

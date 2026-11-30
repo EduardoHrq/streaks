@@ -54,8 +54,18 @@ while [ $i -lt 60 ] && ! $IP route show table wlan0 2>/dev/null | grep -q defaul
 done
 $IP rule | grep -q '^9000:'  || $IP rule add to 172.17.0.0/16 lookup main priority 9000
 $IP rule | grep -q '^21000:' || $IP rule add iif docker0 lookup wlan0 priority 21000
+# O mesmo para a rede dos pods do k3s (flannel: cni0, 10.42.0.0/16).
+$IP rule | grep -q '^9001:'  || $IP rule add to 10.42.0.0/16 lookup main priority 9001
+$IP rule | grep -q '^21001:' || $IP rule add iif cni0 lookup wlan0 priority 21001
 
-# Lado Linux: cgroups e dockerd, com as ferramentas do próprio Debian.
+# Doze desligado. Com a tela apagada e o celular parado, o Android liga a corrente
+# DOZABLE do seu filtro eBPF (preso à raiz dos cgroups, vale até dentro dos containers):
+# todo uid >= 10000 fora da lista de permitidos perde a rede, inclusive no lo. Os pods
+# que rodam como 65532 (coredns, traefik) ficavam sem conseguir falar nem consigo mesmos.
+# Não sobrevive ao reboot, por isso fica aqui.
+dumpsys deviceidle disable
+
+# Lado Linux: cgroups, dockerd e k3s, com as ferramentas do próprio Debian.
 chroot "$R" /usr/bin/env -i HOME=/root \
   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   /bin/sh /usr/local/sbin/streaks-docker-start
