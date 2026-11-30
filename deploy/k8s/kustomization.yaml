@@ -35,6 +35,6 @@ resources:
 # Os manifests só dizem "streaks-backend"/"streaks-frontend"; a tag nasce aqui.
 images:
   - name: streaks-backend
-    newTag: CHANGE_ME
+    newTag: a61afff
   - name: streaks-frontend
-    newTag: CHANGE_ME
+    newTag: a61afff

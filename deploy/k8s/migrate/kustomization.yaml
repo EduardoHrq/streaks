@@ -25,4 +25,4 @@ resources:
 # Mesma imagem do backend; o script de deploy troca CHANGE_ME pela tag nova.
 images:
   - name: streaks-backend
-    newTag: CHANGE_ME
+    newTag: a61afff
