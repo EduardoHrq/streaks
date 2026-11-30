@@ -2,7 +2,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - configmap.yaml    # configuração não secreta (vira variáveis de ambiente)
   - deployment.yaml   # 2 réplicas com rolling update sem indisponibilidade
   - service.yaml      # nome DNS estável: backend:8080
   - pdb.yaml          # garante 1 réplica de pé durante manutenção do nó

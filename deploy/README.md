@@ -43,7 +43,7 @@ O script, em ordem:
 3. Compila o backend nativo e constrói as imagens `streaks-backend:<tag>` e `streaks-frontend:<tag>` (`linux/arm64`).
 4. Envia as imagens para o Docker do celular (`docker save | ssh ... docker load`).
 5. Troca `newTag` nos dois `kustomization.yaml`.
-6. Roda a migração (Job `backend-migrate`) e espera terminar; se falhar, mostra os logs e para.
+6. Aplica `deploy/k8s/prereqs` (Postgres e ConfigMap do backend, necessários já no primeiro deploy) e espera o Postgres ficar pronto; depois roda a migração (Job `backend-migrate`) e espera terminar; se falhar, mostra os logs e para.
 7. Aplica `deploy/k8s` e espera o rollout de `backend` e `frontend`.
 8. Lembra de commitar a mudança de `newTag`.
 

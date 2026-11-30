@@ -25,6 +25,7 @@ labels:
 resources:
   - namespace.yaml
   - postgres/
+  - backend-config/
   - backend/
 
 # Tag das imagens: o script de deploy troca CHANGE_ME pela tag da build (sed em "newTag:").

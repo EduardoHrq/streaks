@@ -69,6 +69,14 @@ done
 sed -i '' "s/newTag: .*/newTag: $TAG/" deploy/k8s/kustomization.yaml deploy/k8s/migrate/kustomization.yaml
 
 # --- 6. Migração (Job de execução única) ---
+echo "Aplicando o banco e a configuração do backend (pré-requisitos da migração)..."
+kpoco apply -k deploy/k8s/prereqs
+if ! kpoco -n "$NAMESPACE" rollout status statefulset/postgres --timeout=300s; then
+  echo "O Postgres não ficou pronto. Veja:" >&2
+  echo "  kubectl --kubeconfig $KUBECONFIG_FILE -n $NAMESPACE describe pod postgres-0" >&2
+  echo "  kubectl --kubeconfig $KUBECONFIG_FILE -n $NAMESPACE logs postgres-0" >&2
+  exit 1
+fi
 echo "Rodando a migração..."
 kpoco -n "$NAMESPACE" delete job backend-migrate --ignore-not-found
 kpoco apply -k deploy/k8s/migrate

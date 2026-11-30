@@ -1,0 +1,22 @@
+# Pré-requisitos da migração: o que precisa existir no cluster ANTES do Job backend-migrate
+# (o banco e o ConfigMap com a configuração do backend). O script de deploy aplica esta pasta,
+# espera o Postgres ficar pronto e só então roda a migração.
+#
+# Fica separada do kustomization raiz de propósito: aplicar o raiz já trocaria a imagem do
+# backend (rollout) antes de o banco estar migrado.
+#
+#   kubectl kustomize deploy/k8s/prereqs   # mostra o YAML final, sem aplicar
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: streaks
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: streaks
+    includeSelectors: false
+    includeTemplates: true
+
+resources:
+  - ../postgres
+  - ../backend-config

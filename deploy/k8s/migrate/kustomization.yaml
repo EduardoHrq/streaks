@@ -17,8 +17,8 @@ labels:
     includeSelectors: false
     includeTemplates: true
 
-# O Job usa o ConfigMap backend-config, que já existe no cluster (aplicado pelo kustomization
-# raiz), por isso ele não é listado aqui.
+# O Job usa o ConfigMap backend-config e o banco, que vêm de deploy/k8s/prereqs (o script de
+# deploy aplica essa pasta e espera o Postgres antes do Job); por isso não são listados aqui.
 resources:
   - job.yaml
 
