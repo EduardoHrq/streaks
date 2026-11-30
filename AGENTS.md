@@ -9,6 +9,7 @@
 - `docs/superpowers/specs/`: design aprovado (a autoridade).
 - `docs/superpowers/plans/`: planos de implementação.
 - `docs/adr/`: decisões de arquitetura.
+- `deploy/`: manifests do k3s do celular, ver `deploy/README.md`.
 - `experiments/`: laboratórios de estudo (ex.: `compact-headers/`), fora do build do app.
 
 ## Como rodar
@@ -41,6 +42,7 @@ npm run e2e                                   # ponta a ponta com Playwright
 - Não copiar código do streak-main (GPLv3); reimplementar a partir do spec.
 - Nunca imprimir nem commitar segredos. As chaves em `backend/bootstrap/dev-keys/` são só de desenvolvimento.
 - Mudança de esquema = nova migração `V<n>__*.sql`; nunca editar uma migração aplicada.
+- Migração compatível com a versão anterior: só acrescenta (coluna, tabela, índice). Renomear/apagar/trocar tipo vira duas versões: a primeira acrescenta e passa a usar o novo; a seguinte remove o velho.
 
 ## Pronto quando
 `./mvnw test` passa, `npm test && npm run lint && npm run build` passa no `frontend/`, e a regra nova tem teste no módulo onde mora.

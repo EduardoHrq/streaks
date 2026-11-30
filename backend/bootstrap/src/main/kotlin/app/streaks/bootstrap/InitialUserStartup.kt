@@ -1,6 +1,7 @@
 package app.streaks.bootstrap
 
 import app.streaks.application.user.EnsureInitialUser
+import io.quarkus.logging.Log
 import io.quarkus.runtime.StartupEvent
 import jakarta.enterprise.event.Observes
 import jakarta.inject.Singleton
@@ -14,5 +15,7 @@ class InitialUserStartup(
     @param:ConfigProperty(name = "streaks.admin.email") private val email: Optional<String>,
     @param:ConfigProperty(name = "streaks.admin.password") private val password: Optional<String>,
 ) {
-    fun onStart(@Observes event: StartupEvent) = ensure(email.orElse(null), password.orElse(null))
+    fun onStart(@Observes event: StartupEvent) {
+        if (ensure(email.orElse(null), password.orElse(null))) Log.info("Usuário inicial criado")
+    }
 }

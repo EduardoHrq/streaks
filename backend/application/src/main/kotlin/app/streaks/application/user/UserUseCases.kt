@@ -42,8 +42,9 @@ class UpdateSettings(private val users: UserRepository) {
 }
 
 class EnsureInitialUser(private val users: UserRepository, private val hasher: PasswordHasher) {
-    operator fun invoke(email: String?, password: String?) {
-        if (email.isNullOrBlank() || password.isNullOrBlank() || users.count() > 0) return
+    /** Devolve true se criou o usuário. */
+    operator fun invoke(email: String?, password: String?): Boolean {
+        if (email.isNullOrBlank() || password.isNullOrBlank() || users.count() > 0) return false
         if (password.length < MIN_PASSWORD) throw DomainError.Invalid("password", ErrorCode.USER_PASSWORD_LENGTH, "must have at least $MIN_PASSWORD chars")
         users.insert(
             User(
@@ -54,6 +55,7 @@ class EnsureInitialUser(private val users: UserRepository, private val hasher: P
                 weekStart = DayOfWeek.MONDAY,
             ),
         )
+        return true
     }
 
     companion object {
