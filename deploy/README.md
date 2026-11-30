@@ -133,10 +133,12 @@ Pare o backend para ninguém gravar durante a restauração:
 ```bash
 kpoco -n streaks scale deployment/backend --replicas=0
 kpoco -n streaks exec -i postgres-0 -- sh -c \
-  'pg_restore -U "$POSTGRES_USER" -d streaks --clean --if-exists --no-owner' < streaks-AAAA-MM-DD.dump
-kpoco -n streaks scale deployment/backend --replicas=1
+  'pg_restore -U "$POSTGRES_USER" -d streaks --clean --if-exists --no-owner --single-transaction' < streaks-AAAA-MM-DD.dump
+kpoco -n streaks scale deployment/backend --replicas=2
 ```
 
 O `pg_restore` roda dentro do `postgres-0`, que já tem `POSTGRES_PASSWORD` no ambiente; a
-conexão local pelo socket não pede senha. Se a restauração falhar, o banco pode ficar pela
-metade: repita com outro dump, ou apague e recrie o banco antes de tentar de novo.
+conexão local pelo socket não pede senha. `--single-transaction` faz tudo ou nada: se algo
+falhar, o banco continua exatamente como estava e basta tentar de novo (com outro dump, se
+for o caso). O backend volta com 2 réplicas porque é o que o `deployment.yaml` declara (o
+próximo `apply -k` faria o mesmo).

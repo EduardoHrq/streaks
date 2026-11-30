@@ -30,14 +30,19 @@ spec:
               image: postgres:17-alpine   # mesma versão do servidor: pg_dump novo lê servidor igual
               # sh -c porque o nome do arquivo ($(date +%F)) precisa ser calculado pelo shell
               # DENTRO do container, na hora da execução (o Kubernetes não expande isso).
-              # Retenção: apaga só *.dump com mais de 7 dias, e só dentro de /backups.
+              # Escrita atômica: o dump vai para um nome temporário (.partial, que NÃO casa com
+              # *.dump) e só vira streaks-DATA.dump via mv se o pg_dump terminou bem. Assim um
+              # dump interrompido nunca vira o "mais recente", e uma segunda execução no mesmo
+              # dia só substitui o dump bom por outro completo.
+              # Retenção (só depois do mv): apaga só *.dump com mais de 7 dias, só em /backups.
               # -Fc = formato custom (comprimido, restaurável com pg_restore).
               # O host, usuário e senha vêm das variáveis PG*; a senha nunca aparece no comando.
               command:
                 - sh
                 - -c
                 - >-
-                  pg_dump -d streaks -Fc -f /backups/streaks-$(date +%F).dump
+                  pg_dump -d streaks -Fc -f /backups/.streaks-$(date +%F).partial
+                  && mv /backups/.streaks-$(date +%F).partial /backups/streaks-$(date +%F).dump
                   && find /backups -maxdepth 1 -name '*.dump' -mtime +7 -delete
               env:
                 - name: PGHOST
