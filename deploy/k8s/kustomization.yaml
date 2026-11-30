@@ -25,3 +25,12 @@ labels:
 resources:
   - namespace.yaml
   - postgres/
+  - backend/
+
+# Tag das imagens: o script de deploy troca CHANGE_ME pela tag da build (sed em "newTag:").
+# Os manifests só dizem "streaks-backend"/"streaks-frontend"; a tag nasce aqui.
+images:
+  - name: streaks-backend
+    newTag: CHANGE_ME
+  - name: streaks-frontend
+    newTag: CHANGE_ME

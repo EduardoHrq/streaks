@@ -1,0 +1,14 @@
+# PodDisruptionBudget: limita interrupções VOLUNTÁRIAS (drain do nó, upgrade). Com
+# minAvailable: 1, o drain não remove o último pod do backend. Não protege contra falhas
+# involuntárias (nó caiu, OOMKilled).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: backend
+  labels:
+    app.kubernetes.io/name: backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend

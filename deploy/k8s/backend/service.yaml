@@ -1,0 +1,16 @@
+# Service ClusterIP: IP virtual estável dentro do cluster que balanceia entre os pods do
+# backend. O front/Ingress falam com "backend:8080"; só pods "prontos" (readiness) entram.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app.kubernetes.io/name: backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: backend   # manda para os pods com este label
+  ports:
+    - name: http          # o Ingress referencia a porta por este nome
+      port: 8080
+      targetPort: http    # porta nomeada no container (deployment.yaml)

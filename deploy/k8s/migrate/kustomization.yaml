@@ -1,0 +1,28 @@
+# Migração: Job de execução única (Flyway + criação do admin). Aplicado À PARTE do resto,
+# antes de cada deploy do backend:
+#
+#   kubectl kustomize deploy/k8s/migrate   # mostra o YAML final, sem aplicar
+#   kubectl apply -k deploy/k8s/migrate
+#
+# NÃO entra em "resources" do deploy/k8s/kustomization.yaml: o spec de um Job é imutável, então
+# reaplicar o Job com outra imagem falharia; o script de deploy apaga o Job antigo antes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: streaks
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: streaks
+    includeSelectors: false
+    includeTemplates: true
+
+# O Job usa o ConfigMap backend-config, que já existe no cluster (aplicado pelo kustomization
+# raiz), por isso ele não é listado aqui.
+resources:
+  - job.yaml
+
+# Mesma imagem do backend; o script de deploy troca CHANGE_ME pela tag nova.
+images:
+  - name: streaks-backend
+    newTag: CHANGE_ME

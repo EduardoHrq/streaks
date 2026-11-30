@@ -1,0 +1,19 @@
+# ConfigMap: configuração NÃO secreta do backend. Senha do banco, chaves JWT e credenciais do
+# admin ficam nos Secrets (streaks-db, streaks-jwt, streaks-admin).
+# O Job de migração (migrate/job.yaml) reaproveita este ConfigMap e só sobrescreve
+# FLYWAY_MIGRATE_AT_START.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels:
+    app.kubernetes.io/name: backend
+data:
+  # "postgres" é o Service headless do banco (mesmo namespace).
+  QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/streaks
+  # false: as réplicas do backend NÃO migram o banco ao subir (duas migrando ao mesmo tempo
+  # seria uma corrida). Quem migra é o Job backend-migrate, antes de cada deploy.
+  FLYWAY_MIGRATE_AT_START: "false"
+  # Caminhos dentro do container onde o Secret streaks-jwt é montado (volume "jwt-keys").
+  JWT_PRIVATE_KEY_LOCATION: /keys/privateKey.pem
+  JWT_PUBLIC_KEY_LOCATION: /keys/publicKey.pem
