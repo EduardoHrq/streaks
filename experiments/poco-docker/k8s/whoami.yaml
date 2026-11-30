@@ -1,8 +1,9 @@
 # Primeiro app no k3s do celular. O traefik/whoami responde com dados da requisição e o
 # nome do pod (Hostname), então dá para ver qual réplica atendeu cada pedido.
 #
-#   kubectl apply -f experiments/poco-docker/k8s/whoami.yaml
-#   kubectl delete -f experiments/poco-docker/k8s/whoami.yaml
+#   kpoco apply -f experiments/poco-docker/k8s/whoami.yaml
+#   kpoco delete -f experiments/poco-docker/k8s/whoami.yaml
+# (kpoco = kubectl --kubeconfig ~/.kube/poco.yaml)
 ---
 # Deployment: o estado desejado ("3 cópias deste pod"). O controller-manager cria um
 # ReplicaSet, que cria e repõe os pods até a contagem bater.
@@ -14,6 +15,14 @@ metadata:
     app: whoami
 spec:
   replicas: 3
+  # Rolling update: troca um pod por vez. maxSurge 1 = pode ter 1 pod a mais durante a
+  # troca; maxUnavailable 0 = nunca fica com menos de 3 prontos. Sobe o novo, espera ficar
+  # pronto (readinessProbe), só então desliga um velho.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: whoami            # quais pods são "meus": os que têm este rótulo
@@ -27,6 +36,13 @@ spec:
           image: traefik/whoami:v1.10.1
           ports:
             - containerPort: 80
+          env:
+            - name: WHOAMI_NAME  # o whoami responde "Name: <isto>": mostra qual versão atendeu
+              value: "v2"
+          lifecycle:
+            preStop:             # ao desligar, espera 5 s antes de parar o processo: dá tempo
+              sleep:             # do Traefik e do kube-proxy tirarem o pod da lista, e nenhuma
+                seconds: 5       # requisição cai num pod que já está saindo
           resources:
             requests:        # o que o scheduler reserva no nó
               cpu: 10m       # 1% de um núcleo
