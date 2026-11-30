@@ -1,0 +1,20 @@
+#!/bin/sh
+# Lado Linux do boot: roda dentro do Debian (chroot), chamado pelo service.sh do módulo
+# Magisk. Fica em /usr/local/sbin/streaks-docker-start dentro do Debian.
+set -eu
+
+# cgroups v1 onde o Docker procura. cpuset fica de fora: o Android o montou com
+# "noprefix" e o runc não acharia os arquivos. schedtune é só do Android.
+mountpoint -q /sys/fs/cgroup || mount -t tmpfs -o mode=755 cgroup /sys/fs/cgroup
+for c in cpu cpuacct blkio memory freezer devices pids; do
+  mkdir -p "/sys/fs/cgroup/$c"
+  mountpoint -q "/sys/fs/cgroup/$c" || mount -t cgroup -o "$c" cgroup "/sys/fs/cgroup/$c"
+done
+
+# pivot_root não funciona aqui (o /data do Android, acima da raiz, é "shared").
+export DOCKER_RAMDISK=true
+
+# setsid: o dockerd vira um processo independente e continua quando o script termina.
+# Containers com --restart (ex.: portainer) sobem junto.
+setsid dockerd > /var/log/dockerd.log 2>&1 < /dev/null &
+echo "dockerd iniciado (pid $!)"
