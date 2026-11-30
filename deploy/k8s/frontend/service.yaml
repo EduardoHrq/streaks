@@ -1,0 +1,16 @@
+# Service ClusterIP: IP virtual estável que balanceia entre os pods do frontend.
+# O Ingress aponta para "frontend" pela porta nomeada "http".
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    app.kubernetes.io/name: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontend   # manda para os pods com este label
+  ports:
+    - name: http          # o Ingress referencia a porta por este nome
+      port: 80
+      targetPort: http    # porta nomeada no container (deployment.yaml), que é a 8080

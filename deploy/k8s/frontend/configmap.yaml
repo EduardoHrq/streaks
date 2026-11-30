@@ -1,0 +1,59 @@
+# ConfigMap: arquivo de configuração do nginx guardado no cluster e montado no pod
+# (ver volumeMounts em deployment.yaml). Mudar a config = mudar este arquivo + novo rollout
+# (o pod só lê o arquivo ao subir; subPath também não recebe atualização automática).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx
+  labels:
+    app.kubernetes.io/name: frontend
+data:
+  default.conf: |
+    server {
+        listen 8080;                      # a imagem "unprivileged" roda sem root: não pode usar a 80
+        root /usr/share/nginx/html;       # onde o Dockerfile copiou a pasta out/ do Next
+
+        # Rotas do Next exportado viram arquivos: /habitos -> habitos.html. Ordem do try_files:
+        #   $uri        o arquivo exato (/_next/static/x.js, /icon.png)
+        #   $uri.html   a página (/habitos -> /habitos.html, /habito -> /habito.html)
+        #   $uri/       diretório (a raiz / cai no index.html)
+        #   =404        senão, 404 (error_page abaixo mostra a página 404.html do app)
+        # Recarregar /habitos (F5) por isso devolve 200 em vez de 404. A tela de hábito usa
+        # query string (/habito?id=...), que o nginx ignora ao escolher o arquivo.
+        #
+        # Cache-Control aqui também: o try_files NÃO reavalia os locations quando troca /habitos
+        # por /habitos.html (só faz isso no último argumento), então a regra de .html abaixo não
+        # alcança as páginas pedidas sem extensão. Este no-cache cobre /, /habitos, /login...
+        # (e também arquivos soltos como /icon.png, que só revalidam: barato, o nginx manda ETag).
+        location / {
+            try_files $uri $uri.html $uri/ =404;
+            add_header Cache-Control "no-cache";
+        }
+
+        # O service worker precisa ser sempre revalidado: se ficar em cache, o navegador
+        # demora a perceber uma versão nova do app. no-cache = "guarde, mas pergunte antes de usar".
+        # (add_header dentro de um location SUBSTITUI os herdados, por isso cada um declara o seu.)
+        location = /sw.js {
+            add_header Cache-Control "no-cache";
+        }
+
+        # Páginas HTML também revalidam: apontam para os arquivos em /_next/static/ da build
+        # atual, então uma página velha em cache quebraria depois de um deploy.
+        # Vale para quem pede o .html direto (/habitos.html).
+        location ~ \.html$ {
+            add_header Cache-Control "no-cache";
+        }
+
+        # Os arquivos de /_next/static/ têm hash no nome (mudou o conteúdo = mudou o nome),
+        # então podem ficar em cache por 1 ano sem nunca revalidar. "^~" impede que a regra
+        # de regex do .html acima concorra com este prefixo.
+        location ^~ /_next/static/ {
+            add_header Cache-Control "public, max-age=31536000, immutable";
+        }
+
+        error_page 404 /404.html;
+        location = /404.html {
+            internal;                     # só aparece como resposta de erro, não por acesso direto
+            add_header Cache-Control "no-cache";
+        }
+    }

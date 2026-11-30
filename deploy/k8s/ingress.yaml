@@ -1,0 +1,37 @@
+# Ingress: regras de roteamento HTTP de FORA para DENTRO do cluster.
+# Quem executa é o Traefik (já vem no k3s, no namespace kube-system). Caminho de uma requisição:
+#
+#   navegador (tailnet) -> tailscale serve no celular (termina o HTTPS)
+#     -> 127.0.0.1:80 -> Traefik aplica estas regras -> Service "backend" ou "frontend" -> pod
+#
+# Por isso não há seção "tls:" aqui: o TLS acaba no Tailscale e do celular para dentro é HTTP.
+#
+# Roteamento por CAMINHO (o mais específico vence):
+#   /api/...  -> backend   (o prefixo /api é mantido: o backend serve a API em /api)
+#   /...      -> frontend
+# Para o navegador é a MESMA origem (mesmo host), então não há CORS.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: streaks
+spec:
+  ingressClassName: traefik   # qual controller deve atender
+  rules:
+    # Só existe regra POR NOME (o Traefik olha o cabeçalho "Host"). Não há regra sem "host":
+    # ela valeria para qualquer nome e capturaria o "/" de outros projetos que dividem
+    # o mesmo Traefik neste celular.
+    - host: streaks.taila5e12c.ts.net
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix   # casa /api e /api/qualquer/coisa (não casa /apidocs)
+            backend:
+              service:
+                name: backend   # backend/service.yaml
+                port: { name: http }
+          - path: /
+            pathType: Prefix   # "/" + Prefix = todo o resto
+            backend:
+              service:
+                name: frontend  # frontend/service.yaml
+                port: { name: http }

@@ -27,6 +27,8 @@ resources:
   - postgres/
   - backend-config/
   - backend/
+  - frontend/
+  - ingress.yaml
   - backup/
 
 # Tag das imagens: o script de deploy troca CHANGE_ME pela tag da build (sed em "newTag:").

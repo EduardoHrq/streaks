@@ -1,0 +1,7 @@
+# Frontend: site estático (Next export) servido por nginx. Um arquivo por objeto.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml    # default.conf do nginx
+  - deployment.yaml   # 2 réplicas com rolling update sem indisponibilidade
+  - service.yaml      # nome DNS estável: frontend:80
