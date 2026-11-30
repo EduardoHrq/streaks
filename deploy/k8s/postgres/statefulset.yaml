@@ -49,32 +49,34 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data   # PGDATA aponta para o subdiretório pgdata daqui
-          # Probes: o kubelet executa o comando dentro do container periodicamente.
-          # pg_isready só pergunta ao servidor se ele aceita conexões (não faz login).
-          # "-h 127.0.0.1" força TCP: sem ele checaria o socket unix, e na primeira subida o
-          # entrypoint roda um servidor temporário só com socket, que passaria como "pronto"
-          # antes do Postgres de verdade aceitar conexões TCP.
+          # Probes: o kubelet tenta abrir uma conexão TCP na porta 5432 (a porta nomeada "postgres").
+          # Probes exec NÃO funcionam neste cluster: o Docker do celular roda o runc com
+          # DOCKER_RAMDISK=true (chroot em vez de pivot_root) e o processo do exec não cai na raiz
+          # do container, então o pg_isready nem é encontrado (ver experiments/poco-docker/README.md).
+          # TCP continua correto na primeira subida: o servidor temporário do entrypoint da imagem
+          # (initdb) escuta só no socket unix (listen_addresses=''), então a 5432 só abre quando o
+          # Postgres de verdade está de pé.
           # timeoutSeconds: 5 porque o padrão (1s) é curto demais num celular carregado.
           #
           # startup: até passar, readiness e liveness ficam desligadas. Dá folga para o initdb
           # da primeira subida em flash lento: 60 x 5s = 5 min antes de desistir e reiniciar.
           startupProbe:
-            exec:
-              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
+            tcpSocket:
+              port: postgres
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 60
           # readiness falhou -> o pod sai do Service, mas continua vivo.
           readinessProbe:
-            exec:
-              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
+            tcpSocket:
+              port: postgres
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 3
           # liveness falhou -> o kubelet REINICIA o container.
           livenessProbe:
-            exec:
-              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
+            tcpSocket:
+              port: postgres
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 6
