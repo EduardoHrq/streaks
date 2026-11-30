@@ -8,6 +8,6 @@ metadata:
 data:
   # Banco criado na primeira inicialização (só roda com o diretório de dados vazio).
   POSTGRES_DB: streaks
-  # Subdiretório dentro do volume. O volume local-path chega com "lost+found"/permissões
-  # que o initdb recusa na raiz; um subdiretório novo, criado pelo uid 70, evita o problema.
+  # Subdiretório dentro do volume: mantém o PGDATA separado de qualquer outra coisa na raiz
+  # do volume montado. É a recomendação documentada da imagem oficial para volumes montados.
   PGDATA: /var/lib/postgresql/data/pgdata

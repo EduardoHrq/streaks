@@ -23,7 +23,8 @@ spec:
       securityContext:
         runAsUser: 70    # o usuário "postgres" da imagem alpine (na debian seria 999)
         runAsGroup: 70
-        fsGroup: 70      # o kubelet ajusta o grupo do volume montado para 70, deixando-o gravável
+        fsGroup: 70      # grupo extra dos processos. O local-path é hostPath: o kubelet NÃO muda o dono do
+                         # volume; quem o deixa gravável é o provisionador, que cria a pasta com 0777
       containers:
         - name: postgres
           image: postgres:17-alpine
@@ -50,18 +51,32 @@ spec:
               mountPath: /var/lib/postgresql/data   # PGDATA aponta para o subdiretório pgdata daqui
           # Probes: o kubelet executa o comando dentro do container periodicamente.
           # pg_isready só pergunta ao servidor se ele aceita conexões (não faz login).
+          # "-h 127.0.0.1" força TCP: sem ele checaria o socket unix, e na primeira subida o
+          # entrypoint roda um servidor temporário só com socket, que passaria como "pronto"
+          # antes do Postgres de verdade aceitar conexões TCP.
+          # timeoutSeconds: 5 porque o padrão (1s) é curto demais num celular carregado.
+          #
+          # startup: até passar, readiness e liveness ficam desligadas. Dá folga para o initdb
+          # da primeira subida em flash lento: 60 x 5s = 5 min antes de desistir e reiniciar.
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
           # readiness falhou -> o pod sai do Service, mas continua vivo.
           readinessProbe:
             exec:
-              command: [pg_isready, -U, streaks, -d, streaks]
+              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
             periodSeconds: 5
+            timeoutSeconds: 5
             failureThreshold: 3
           # liveness falhou -> o kubelet REINICIA o container.
           livenessProbe:
             exec:
-              command: [pg_isready, -U, streaks, -d, streaks]
-            initialDelaySeconds: 30   # folga para o initdb da primeira subida
+              command: [pg_isready, -h, 127.0.0.1, -U, streaks, -d, streaks]
             periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 6
           # requests: o que o scheduler reserva no nó. limits: o teto (memória acima = OOMKilled).
           resources:

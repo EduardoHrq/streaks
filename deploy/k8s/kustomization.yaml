@@ -17,6 +17,8 @@ labels:
   - pairs:
       app.kubernetes.io/part-of: streaks
     includeSelectors: false   # não mexe nos selectors (eles são imutáveis depois de criados)
+    includeTemplates: true    # também rotula os pods (spec.template.metadata.labels); sem isso só
+                              # o metadata do topo de cada objeto ganharia o label
 
 # Pode listar arquivos ou pastas; uma pasta precisa ter o próprio kustomization.yaml.
 # Novas pastas (backend/, frontend/, ingress.yaml, backup/) entram acrescentando uma linha aqui.
