@@ -1,0 +1,17 @@
+# Service headless (clusterIP: None): não há IP virtual nem balanceamento; o DNS "postgres"
+# devolve direto o IP do pod. É o que um StatefulSet espera (serviceName: postgres), e dá
+# também o nome estável postgres-0.postgres. Dentro do namespace: postgres:5432.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/name: postgres
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: postgres   # manda para os pods com este label
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

@@ -1,0 +1,7 @@
+# Postgres: banco do Streaks. Um arquivo por objeto.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml     # configuração não secreta (vira variáveis de ambiente)
+  - statefulset.yaml   # como rodar o pod, com disco próprio
+  - service.yaml       # nome DNS estável: postgres:5432

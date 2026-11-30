@@ -1,0 +1,13 @@
+# ConfigMap: configuração NÃO secreta. O usuário e a senha ficam no Secret "streaks-db".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  labels:
+    app.kubernetes.io/name: postgres
+data:
+  # Banco criado na primeira inicialização (só roda com o diretório de dados vazio).
+  POSTGRES_DB: streaks
+  # Subdiretório dentro do volume. O volume local-path chega com "lost+found"/permissões
+  # que o initdb recusa na raiz; um subdiretório novo, criado pelo uid 70, evita o problema.
+  PGDATA: /var/lib/postgresql/data/pgdata

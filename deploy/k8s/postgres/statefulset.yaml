@@ -1,0 +1,83 @@
+# StatefulSet: como o Deployment, mas para quem guarda estado. O pod tem nome fixo
+# (postgres-0) e cada réplica ganha o próprio disco via volumeClaimTemplates, que
+# sobrevive a recriações do pod.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/name: postgres
+spec:
+  # Um único Postgres: sem replicação configurada, mais réplicas seriam bancos separados.
+  replicas: 1
+  # Nome do Service headless (service.yaml) que dá o DNS estável ao pod.
+  serviceName: postgres
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres   # "quais pods são meus": casa com o template abaixo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+    spec:
+      securityContext:
+        runAsUser: 70    # o usuário "postgres" da imagem alpine (na debian seria 999)
+        runAsGroup: 70
+        fsGroup: 70      # o kubelet ajusta o grupo do volume montado para 70, deixando-o gravável
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: postgres-config   # configmap.yaml: POSTGRES_DB e PGDATA
+          env:
+            # Credenciais vêm do Secret streaks-db (criado por deploy/secrets/create-secrets.sh).
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: streaks-db
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: streaks-db
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data   # PGDATA aponta para o subdiretório pgdata daqui
+          # Probes: o kubelet executa o comando dentro do container periodicamente.
+          # pg_isready só pergunta ao servidor se ele aceita conexões (não faz login).
+          # readiness falhou -> o pod sai do Service, mas continua vivo.
+          readinessProbe:
+            exec:
+              command: [pg_isready, -U, streaks, -d, streaks]
+            periodSeconds: 5
+            failureThreshold: 3
+          # liveness falhou -> o kubelet REINICIA o container.
+          livenessProbe:
+            exec:
+              command: [pg_isready, -U, streaks, -d, streaks]
+            initialDelaySeconds: 30   # folga para o initdb da primeira subida
+            periodSeconds: 10
+            failureThreshold: 6
+          # requests: o que o scheduler reserva no nó. limits: o teto (memória acima = OOMKilled).
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+  # Um PVC por réplica, criado automaticamente (data-postgres-0). Não é apagado ao
+  # remover o StatefulSet: o banco sobrevive a um "delete".
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]   # montável por um nó por vez
+        storageClassName: local-path   # provisionador do k3s: cria uma pasta no nó
+        resources:
+          requests:
+            storage: 2Gi

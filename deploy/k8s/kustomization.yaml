@@ -1,0 +1,25 @@
+# Kustomize: junta os manifests e aplica ajustes comuns (namespace, labels).
+# Já vem embutido no kubectl:
+#
+#   kubectl kustomize deploy/k8s       # mostra o YAML final, sem aplicar nada (não fala com o cluster)
+#   kubectl apply -k deploy/k8s        # cria/atualiza tudo no cluster
+#   kubectl delete -k deploy/k8s       # remove tudo (cuidado: os PVCs do StatefulSet NÃO somem junto)
+#
+# O Secret NÃO está aqui: ele é criado por deploy/secrets/create-secrets.sh a partir de
+# arquivos locais. secret.example.yaml é só documentação do formato e nunca entra na lista.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Todo recurso abaixo vai para este namespace (uma "pasta" lógica dentro do cluster).
+namespace: streaks
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: streaks
+    includeSelectors: false   # não mexe nos selectors (eles são imutáveis depois de criados)
+
+# Pode listar arquivos ou pastas; uma pasta precisa ter o próprio kustomization.yaml.
+# Novas pastas (backend/, frontend/, ingress.yaml, backup/) entram acrescentando uma linha aqui.
+resources:
+  - namespace.yaml
+  - postgres/
