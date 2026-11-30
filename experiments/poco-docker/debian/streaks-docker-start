@@ -35,6 +35,14 @@ for dir in -s -d; do
     || iptables -I FORWARD 1 $dir 10.42.0.0/16 -j ACCEPT 2>/dev/null
 done
 
+# tailscaled em modo userspace: não cria interface nem `ip rule`, então não briga com o
+# roteamento por política do Android. As conexões de entrada da tailnet ficam dentro do processo.
+if [ -x /usr/sbin/tailscaled ]; then
+  mkdir -p /run/tailscale /var/lib/tailscale
+  setsid tailscaled --tun=userspace-networking --statedir=/var/lib/tailscale --socket=/run/tailscale/tailscaled.sock > /var/log/tailscaled.log 2>&1 < /dev/null &
+  echo "tailscaled iniciado (pid $!)"
+fi
+
 # Flags em /etc/rancher/k3s/config.yaml.
 if [ -x /usr/local/bin/k3s ]; then
   setsid k3s server > /var/log/k3s.log 2>&1 < /dev/null &

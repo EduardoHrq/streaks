@@ -168,6 +168,54 @@ commitar) para `~/.kube/poco.yaml`, trocar `127.0.0.1` pelo IP do celular e `def
 | pod → pod (mesmo sem NAT), pod → Service, DNS dos pods e Mac → Traefik: timeout. `iptables -L FORWARD -v`: os pacotes terminam no `tetherctrl_FORWARD` (`-j DROP`); `FLANNEL-FWD` com 0 pacotes | com `br_netfilter` (`bridge-nf-call-iptables=1`) até o tráfego dentro da `cni0` passa pela `FORWARD` do Android (policy DROP, tetherctrl terminando em DROP). Docker e kube-proxy inserem no topo; o flannel acrescenta no fim, depois do DROP | `iptables -I FORWARD 1 -s 10.42.0.0/16 -j ACCEPT` e o mesmo com `-d` (no `streaks-docker-start`) |
 | `docker run --user 10000` sem rede mesmo sem Doze | segundo filtro: na criação do socket, o Android nega rede a uid de app instalado sem a permissão `INTERNET`; uid fora do mapa passa | não usar uid 10000–19999 em pods |
 
+## Tailscale (entrada HTTPS de qualquer lugar)
+
+O `tailscaled` roda em modo userspace: sem interface de rede e sem `ip rule`, então não mexe no
+roteamento do Android. O `streaks-docker-start` sobe o daemon antes do k3s, desde que o binário
+exista em `/usr/sbin/tailscaled`. Log em `/var/log/tailscaled.log`.
+
+Uma vez, dentro do Debian:
+
+```bash
+curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
+apt update && apt install -y tailscale
+```
+
+Copiar o `streaks-docker-start` atualizado para `/usr/local/sbin/` (como em "Subir sozinho no boot"),
+subir o `tailscaled` uma vez à mão com a mesma linha do script e logar:
+
+```bash
+mkdir -p /run/tailscale /var/lib/tailscale
+setsid tailscaled --tun=userspace-networking --statedir=/var/lib/tailscale --socket=/run/tailscale/tailscaled.sock > /var/log/tailscaled.log 2>&1 < /dev/null &
+tailscale up --hostname=streaks               # imprime um link: abrir no navegador e autorizar
+```
+
+No painel do Tailscale, habilitar MagicDNS e HTTPS. Mac e celular pessoal também entram na tailnet
+(app do Tailscale). Conferir:
+
+```bash
+tailscale status                              # lista "streaks"
+tailscale status --json | grep MagicDNSSuffix # nome da tailnet (tail1234.ts.net)
+```
+
+Publicar o Traefik na tailnet, com HTTPS:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1/whoami   # esperado: 200
+tailscale serve --bg http://127.0.0.1:80
+```
+
+Se o `curl` não der 200, o alvo do `serve` passa a ser `http://192.168.3.111:80` (o DNAT do
+ServiceLB pode não valer para loopback). A confirmar no celular.
+
+Do Mac, com a tailnet ativa, o `whoami` responde em `https://streaks.<tailnet>/whoami`. O `Host`
+deve chegar como `streaks.<tailnet>`:
+
+```bash
+curl -s https://streaks.<tailnet>/whoami | grep -E "^(Host|Hostname):"
+```
+
 ## Pendências
 
 - **Rodada de kernel** (um flash só):
