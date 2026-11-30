@@ -1,0 +1,7 @@
+# Backup diário do Postgres. restore-check.yaml NÃO entra aqui de propósito: é um Pod de uso
+# manual (kpoco apply -f deploy/k8s/backup/restore-check.yaml), não faz parte do deploy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml        # disco dos dumps
+  - cronjob.yaml    # pg_dump agendado + retenção de 7 dias

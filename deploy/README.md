@@ -85,4 +85,58 @@ Acompanhar ao vivo: acrescente `-f`.
 
 ## Backup e restauração
 
-Em breve: virá em uma tarefa posterior.
+O CronJob `postgres-backup` roda todo dia às 03:30 (America/Sao_Paulo) e grava
+`/backups/streaks-AAAA-MM-DD.dump` (formato custom do `pg_dump`) no PVC `backups`. Dumps com
+mais de 7 dias são apagados. Atenção: o PVC fica no mesmo disco do celular, então isto cobre
+erro lógico, não perda do aparelho; copie dumps para o Mac de vez em quando.
+
+### Backup manual
+
+```bash
+kpoco -n streaks create job backup-manual --from=cronjob/postgres-backup
+kpoco -n streaks wait --for=condition=complete job/backup-manual --timeout=120s
+kpoco -n streaks logs job/backup-manual
+kpoco -n streaks delete job backup-manual
+```
+
+### Testar a restauração
+
+Prova que o dump mais recente restaura, num banco descartável (`restore_check`); o banco real
+não é tocado. O Pod apaga o banco de teste ao terminar, mesmo se a restauração falhar.
+
+```bash
+kpoco apply -f deploy/k8s/backup/restore-check.yaml
+kpoco -n streaks logs -f pod/restore-check      # a contagem de users deve ser >= 1
+kpoco -n streaks get pod restore-check          # Completed = ok, Error = restauração falhou
+kpoco -n streaks delete pod restore-check
+```
+
+### Copiar um dump para o Mac
+
+O PVC é ReadWriteOnce, mas só há um nó, então um pod auxiliar pode montá-lo:
+
+```bash
+kpoco -n streaks run backup-copy --image=postgres:17-alpine --restart=Never \
+  --overrides='{"spec":{"containers":[{"name":"backup-copy","image":"postgres:17-alpine","command":["sleep","600"],"volumeMounts":[{"name":"b","mountPath":"/backups"}]}],"volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"backups"}}]}}'
+kpoco -n streaks wait --for=condition=Ready pod/backup-copy --timeout=60s
+kpoco -n streaks exec backup-copy -- ls -l /backups
+kpoco cp streaks/backup-copy:/backups/streaks-AAAA-MM-DD.dump ./streaks-AAAA-MM-DD.dump
+kpoco -n streaks delete pod backup-copy
+```
+
+### Restaurar no banco real (destrutivo)
+
+Operação deliberada: `--clean` apaga os objetos atuais antes de recriá-los, e tudo o que foi
+gravado depois do dump é perdido. Antes, faça um backup manual novo e copie-o para o Mac.
+Pare o backend para ninguém gravar durante a restauração:
+
+```bash
+kpoco -n streaks scale deployment/backend --replicas=0
+kpoco -n streaks exec -i postgres-0 -- sh -c \
+  'pg_restore -U "$POSTGRES_USER" -d streaks --clean --if-exists --no-owner' < streaks-AAAA-MM-DD.dump
+kpoco -n streaks scale deployment/backend --replicas=1
+```
+
+O `pg_restore` roda dentro do `postgres-0`, que já tem `POSTGRES_PASSWORD` no ambiente; a
+conexão local pelo socket não pede senha. Se a restauração falhar, o banco pode ficar pela
+metade: repita com outro dump, ou apague e recrie o banco antes de tentar de novo.

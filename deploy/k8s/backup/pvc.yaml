@@ -1,0 +1,16 @@
+# PVC: pedido de disco. Guarda os dumps em /backups/streaks-AAAA-MM-DD.dump.
+# Atenção: o local-path grava no mesmo disco do celular que guarda o banco. Isto protege
+# contra erro lógico (DROP, migração ruim), NÃO contra perda do aparelho: copie dumps para
+# o Mac de vez em quando (veja deploy/README.md).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  labels:
+    app.kubernetes.io/name: postgres-backup
+spec:
+  accessModes: [ReadWriteOnce]   # montável por um nó por vez (só há um nó)
+  storageClassName: local-path   # provisionador do k3s: cria uma pasta no nó
+  resources:
+    requests:
+      storage: 1Gi

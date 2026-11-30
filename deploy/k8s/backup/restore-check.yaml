@@ -1,0 +1,71 @@
+# Pod de uso MANUAL (fora do kustomization.yaml): prova que o dump mais recente restaura.
+# Como NÃO passa pelo kustomize, namespace e labels vão escritos aqui mesmo.
+#
+#   kpoco apply -f deploy/k8s/backup/restore-check.yaml
+#   kpoco -n streaks logs -f pod/restore-check
+#   kpoco -n streaks delete pod restore-check
+#
+# Restaura num banco descartável (restore_check); o banco real "streaks" não é tocado.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restore-check
+  namespace: streaks
+  labels:
+    app.kubernetes.io/name: restore-check
+    app.kubernetes.io/part-of: streaks
+spec:
+  restartPolicy: Never      # roda uma vez; o código de saída diz se deu certo
+  securityContext:
+    runAsUser: 70
+    runAsGroup: 70
+    fsGroup: 70
+  containers:
+    - name: restore-check
+      image: postgres:17-alpine
+      # O trap garante a limpeza (dropdb) ao sair, mesmo se o restore falhar; o código de
+      # saída original é preservado, então um restore ruim deixa o pod em Error.
+      command:
+        - sh
+        - -c
+        - |
+          set -eu
+          cleanup() {
+            code=$?
+            dropdb --if-exists restore_check || true
+            exit "$code"
+          }
+          trap cleanup EXIT
+          dump=$(ls -t /backups/*.dump | head -1)
+          echo "restaurando $dump"
+          dropdb --if-exists restore_check
+          createdb restore_check
+          pg_restore -d restore_check --no-owner "$dump"
+          psql -d restore_check -c 'select count(*) from users;'
+      env:
+        - name: PGHOST
+          value: postgres
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: streaks-db
+              key: username
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: streaks-db
+              key: password
+      volumeMounts:
+        - name: backups
+          mountPath: /backups
+          readOnly: true
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 128Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+  volumes:
+    - name: backups
+      persistentVolumeClaim:
+        claimName: backups

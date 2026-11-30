@@ -1,0 +1,67 @@
+# CronJob: cria um Job novo conforme o horário, e o Job roda um pod até terminar com sucesso.
+# Aqui: um pg_dump por dia, com retenção de 7 dias.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  labels:
+    app.kubernetes.io/name: postgres-backup
+spec:
+  schedule: "30 3 * * *"            # 03:30 todos os dias
+  timeZone: America/Sao_Paulo       # sem isto o horário seria o do nó (UTC)
+  concurrencyPolicy: Forbid         # se o anterior ainda roda, pula este em vez de rodar em paralelo
+  successfulJobsHistoryLimit: 3     # quantos Jobs concluídos manter (para ler os logs)
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2               # tentativas extras se o pod falhar
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: postgres-backup
+        spec:
+          restartPolicy: Never      # Job não reinicia o container; quem retenta é o backoffLimit
+          securityContext:
+            runAsUser: 70           # mesmo usuário "postgres" do banco (alpine)
+            runAsGroup: 70
+            fsGroup: 70
+          containers:
+            - name: pg-dump
+              image: postgres:17-alpine   # mesma versão do servidor: pg_dump novo lê servidor igual
+              # sh -c porque o nome do arquivo ($(date +%F)) precisa ser calculado pelo shell
+              # DENTRO do container, na hora da execução (o Kubernetes não expande isso).
+              # Retenção: apaga só *.dump com mais de 7 dias, e só dentro de /backups.
+              # -Fc = formato custom (comprimido, restaurável com pg_restore).
+              # O host, usuário e senha vêm das variáveis PG*; a senha nunca aparece no comando.
+              command:
+                - sh
+                - -c
+                - >-
+                  pg_dump -d streaks -Fc -f /backups/streaks-$(date +%F).dump
+                  && find /backups -maxdepth 1 -name '*.dump' -mtime +7 -delete
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: streaks-db
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: streaks-db
+                      key: password
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
