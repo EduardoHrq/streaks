@@ -9,3 +9,8 @@ node_modules/
 
 # Saída bruta dos experimentos (logs, histogramas)
 experiments/*/results/raw/
+
+# Segredos locais de produção e chaves; as de desenvolvimento são versionadas de propósito
+.streaks-secrets/
+*.pem
+!backend/bootstrap/dev-keys/*.pem
