@@ -19,12 +19,13 @@ export function HabitBlock({ color, muted = false, selected = false, onOpen, cla
     ? {}
     : {
         background: `linear-gradient(100deg, color-mix(in srgb, ${color} 16%, var(--card)) 0%, var(--card) 70%)`,
-        borderColor: `color-mix(in srgb, ${color} 22%, var(--border))`,
+        borderColor: selected ? "var(--muted-foreground)" : `color-mix(in srgb, ${color} 22%, var(--border))`,
       };
   return (
     <li
       {...rest}
       data-habit-color={color}
+      data-selected={selected}
       data-tone={muted ? "muted" : "tinted"}
       onClick={(e) => {
         onClick?.(e);

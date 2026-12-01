@@ -23,6 +23,17 @@ describe("HabitBlock", () => {
     expect(li.style.background).not.toContain("color-mix");
   });
 
+  it("selected troca a borda tingida pela borda de seleção", () => {
+    render(
+      <HabitBlock color="#a78bfa" selected>
+        x
+      </HabitBlock>,
+    );
+    const li = screen.getByRole("listitem");
+    expect(li.dataset.selected).toBe("true");
+    expect(li.style.borderColor).toBe("var(--muted-foreground)");
+  });
+
   it("clique no fundo chama onOpen; clique em botão filho não", () => {
     const onOpen = vi.fn();
     render(
