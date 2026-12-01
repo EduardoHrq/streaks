@@ -8,26 +8,35 @@ import type { DayCellDto, TodayItemDto } from "@/api/types";
 import { useToday } from "@/api/queries";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { formatLongDate } from "@/shared/lib/dates";
+import { addDays } from "@/shared/lib/dates";
 import { WIDE } from "@/shared/lib/use-media";
 import { DaySheet } from "@/features/entries/day-sheet";
+import { AgendaHeader } from "@/features/today/agenda-header";
 import { TodayRow } from "@/features/today/today-row";
+import { WeekStrip } from "@/features/today/week-strip";
 
 type Props = {
   selectedId?: string | null;
   disabled?: boolean;
+  /** O dia mostrado (`yyyy-mm-dd`); sem ele, hoje. */
+  date?: string;
+  onDateChange?: (d: string) => void;
 };
 
-/** A tela Hoje: o que é devido hoje, depois o que está fora de hoje. */
-export function TodayScreen({ selectedId = null, disabled = false }: Props) {
+/** A tela Hoje de qualquer dia: cabeçalho com a semana, a faixa dos 7 dias e os hábitos do dia escolhido. */
+export function TodayScreen({ selectedId = null, disabled = false, date, onDateChange }: Props) {
   const router = useRouter();
-  const { data, isPending, isError, refetch } = useToday();
+  const { data, isPending, isError, refetch } = useToday(date);
+  // "Hoje" vem da API (o /today sem data), nunca do relógio do aparelho. Sem `date`, é a mesma consulta.
+  const todayDate = useToday().data?.date;
   const [fixing, setFixing] = useState<{ item: TodayItemDto; cell: DayCellDto } | null>(null);
 
   const open = (id: string) => {
     const wide = window.matchMedia(WIDE).matches;
-    router.push(wide ? `/?habito=${id}` : `/habito?id=${id}`);
+    const query = new URLSearchParams(date ? { dia: date, habito: id } : { habito: id });
+    router.push(wide ? `/?${query}` : `/habito?id=${id}`);
   };
+  const go = (d: string) => onDateChange?.(d);
 
   if (isPending) {
     return (
@@ -57,16 +66,24 @@ export function TodayScreen({ selectedId = null, disabled = false }: Props) {
 
   return (
     <section className="flex flex-col gap-2 px-4 pt-6 md:px-0">
-      <div className="flex items-end justify-between gap-3 px-1 pb-2">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-muted-foreground">{formatLongDate(data.date)}</span>
-          <h1 className="text-3xl font-extrabold tracking-tight">Hoje</h1>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h1 className="text-3xl font-extrabold tracking-tight">Hoje</h1>
+        <div className="flex items-center gap-2">
+          {todayDate && data.date !== todayDate && (
+            <Button variant="outline" className="h-11 rounded-full" onClick={() => go(todayDate)}>
+              Ir para hoje
+            </Button>
+          )}
+          <Button variant="outline" size="icon" className="size-11 rounded-full md:hidden" asChild>
+            <Link href="/habito/novo" aria-label="Novo hábito">
+              <Plus />
+            </Link>
+          </Button>
         </div>
-        <Button variant="outline" size="icon" className="size-11 rounded-full md:hidden" asChild>
-          <Link href="/habito/novo" aria-label="Novo hábito">
-            <Plus />
-          </Link>
-        </Button>
+      </div>
+      <AgendaHeader date={data.date} weekProgress={data.weekSummary.progress} onPrevWeek={() => go(addDays(data.date, -7))} onNextWeek={() => go(addDays(data.date, 7))} />
+      <div className="pb-2">
+        <WeekStrip summary={data.weekSummary} selected={data.date} today={todayDate ?? ""} onSelect={go} />
       </div>
 
       {data.items.length === 0 ? (
