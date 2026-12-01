@@ -36,12 +36,16 @@ spec:
             exit "$code"
           }
           trap cleanup EXIT
-          dump=$(ls -t /backups/*.dump | head -1)
+          dump=$(ls -t /backups/*.dump 2>/dev/null | head -1)
+          [ -n "$dump" ] || { echo "nenhum dump em /backups"; exit 1; }
           echo "restaurando $dump"
           dropdb --if-exists restore_check
           createdb restore_check
           pg_restore -d restore_check --no-owner "$dump"
-          psql -d restore_check -c 'select count(*) from users;'
+          # -tA: só o número, sem cabeçalho. Um dump sem nenhum usuário não serve para restaurar.
+          usuarios=$(psql -d restore_check -tA -c 'select count(*) from users;')
+          echo "users: $usuarios"
+          [ "$usuarios" -ge 1 ] || { echo "o dump restaurou, mas não tem nenhum usuário"; exit 1; }
       env:
         - name: PGHOST
           value: postgres

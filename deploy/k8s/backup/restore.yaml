@@ -1,0 +1,77 @@
+# Pod de uso MANUAL (fora de qualquer kustomization.yaml): restaura um dump no banco REAL.
+# DESTRUTIVO: --clean apaga os objetos atuais antes de recriá-los; o que foi gravado depois do
+# dump se perde. Passo a passo (backend parado antes, religado depois) em deploy/README.md,
+# "Restaurar no banco real". Como NÃO passa pelo kustomize, namespace e labels vão escritos aqui.
+#
+# O dump é escolhido pela data no nome do arquivo, trocada na hora de aplicar:
+#
+#   sed 's/AAAA-MM-DD/2026-11-30/' deploy/k8s/backup/restore.yaml | kpoco apply -f -
+#   kpoco -n streaks logs -f pod/restore
+#   kpoco -n streaks delete pod restore
+#
+# kubectl exec não funciona neste cluster (veja "Problemas conhecidos" no deploy/README.md),
+# por isso a restauração roda num Pod próprio, que monta o PVC dos dumps e fala com o Postgres
+# pela rede, como o restore-check.yaml.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restore
+  namespace: streaks
+  labels:
+    app.kubernetes.io/name: restore
+    app.kubernetes.io/part-of: streaks
+spec:
+  restartPolicy: Never      # roda uma vez; o código de saída diz se deu certo
+  securityContext:
+    runAsUser: 70           # usuário "postgres" da imagem alpine, como o CronJob de backup
+    runAsGroup: 70
+    fsGroup: 70
+  containers:
+    - name: restore
+      image: postgres:17-alpine
+      # --single-transaction: tudo ou nada. Se algo falhar, o banco fica exatamente como estava
+      # e o pod termina em Error.
+      command:
+        - sh
+        - -c
+        - |
+          set -eu
+          arquivo="/backups/$DUMP"
+          if [ ! -f "$arquivo" ]; then
+            echo "dump não encontrado: $arquivo (troque AAAA-MM-DD pela data ao aplicar)"
+            echo "dumps disponíveis:"
+            ls -l /backups
+            exit 1
+          fi
+          echo "restaurando $arquivo no banco streaks (destrutivo)"
+          pg_restore -h postgres -d streaks --clean --if-exists --no-owner --single-transaction "$arquivo"
+          echo "restauração concluída"
+      env:
+        - name: DUMP
+          value: streaks-AAAA-MM-DD.dump   # nome do arquivo em /backups (o sed acima troca a data)
+        - name: PGHOST
+          value: postgres
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: streaks-db
+              key: username
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: streaks-db
+              key: password
+      volumeMounts:
+        - name: backups
+          mountPath: /backups
+          readOnly: true
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 128Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+  volumes:
+    - name: backups
+      persistentVolumeClaim:
+        claimName: backups

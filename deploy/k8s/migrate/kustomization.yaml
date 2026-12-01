@@ -22,7 +22,8 @@ labels:
 resources:
   - job.yaml
 
-# Mesma imagem do backend; o script de deploy troca CHANGE_ME pela tag nova.
+# Mesma imagem e mesma tag do backend; o deploy/deploy.sh reescreve a linha de tag abaixo a cada
+# publicação, junto com a do kustomization.yaml raiz.
 images:
   - name: streaks-backend
     newTag: a61afff

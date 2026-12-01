@@ -30,6 +30,10 @@ deploy/secrets/create-secrets.sh
 
 Cria `streaks-db`, `streaks-jwt` e `streaks-admin` no namespace `streaks`, a partir de arquivos em `~/.streaks-secrets/` (fora do repositório). É idempotente: pode rodar de novo.
 
+- **Senha do admin: no mínimo 12 caracteres** (o mesmo `MIN_PASSWORD` do backend). O script pede duas vezes e recusa senha curta ou e-mail sem `@`; se um `admin-email`/`admin-password` já salvo for inválido, ele para e diz qual arquivo apagar.
+- **`streaks-admin` só semeia um banco VAZIO**: o Job de migração cria esse usuário apenas se ainda não houver nenhum. Mudar o e-mail ou a senha depois não altera usuário nenhum.
+- **Nunca regere o `db-password`** depois do primeiro deploy: o Postgres guarda a senha do `initdb` no volume, e com um Secret novo o backend deixa de autenticar. Não apague `~/.streaks-secrets/db-password`.
+
 ## 2. Publicar
 
 ```bash
@@ -39,13 +43,15 @@ deploy/deploy.sh
 O script, em ordem:
 
 1. Para se a árvore do Git tiver mudanças (exceto a troca de `newTag` de um deploy anterior): a tag da imagem é o hash curto do commit.
-2. Confere se os três Secrets existem.
-3. Compila o backend nativo e constrói as imagens `streaks-backend:<tag>` e `streaks-frontend:<tag>` (`linux/arm64`).
-4. Envia as imagens para o Docker do celular (`docker save | ssh ... docker load`).
+2. Confere, antes do build demorado, se o cluster responde (senão: "cluster inacessível", veja Tailscale/Wi-Fi e `~/.kube/poco.yaml`), se os três Secrets existem e se o SSH do celular entra sem senha.
+3. Compila o backend nativo e constrói as imagens `streaks-backend:<tag>` e `streaks-frontend:<tag>` (`linux/arm64`). Se a imagem da tag já existe no Docker do Mac (deploy repetido do mesmo commit), reaproveita e pula o build.
+4. Envia as imagens para o Docker do celular (`docker save | ssh ... docker load`), sempre.
 5. Troca `newTag` nos dois `kustomization.yaml`.
-6. Aplica `deploy/k8s/prereqs` (Postgres e ConfigMap do backend, necessários já no primeiro deploy) e espera o Postgres ficar pronto; depois roda a migração (Job `backend-migrate`) e espera terminar; se falhar, mostra os logs e para.
+6. Aplica `deploy/k8s/prereqs` (Postgres e ConfigMap do backend, necessários já no primeiro deploy) e espera o Postgres ficar pronto; depois roda a migração (Job `backend-migrate`) e acompanha o Job por até 300 s: `Complete` segue; `Failed` mostra os logs e para na hora; se o prazo estourar, mostra também os pods e o `describe` (um pod `Pending` não tem logs).
 7. Aplica `deploy/k8s` e espera o rollout de `backend` e `frontend`.
 8. Lembra de commitar a mudança de `newTag`.
+
+Se algo falhar entre o passo 5 e o fim da migração (inclusive Ctrl-C), o script devolve os dois `kustomization.yaml` à tag que tinham antes. Eles nunca ficam apontando para uma tag cuja migração não rodou; não aplique `deploy/k8s` à mão com uma tag que não passou pela migração.
 
 Depois de um deploy bem-sucedido, commite a nova tag:
 
@@ -106,39 +112,99 @@ não é tocado. O Pod apaga o banco de teste ao terminar, mesmo se a restauraç�
 
 ```bash
 kpoco apply -f deploy/k8s/backup/restore-check.yaml
-kpoco -n streaks logs -f pod/restore-check      # a contagem de users deve ser >= 1
-kpoco -n streaks get pod restore-check          # Completed = ok, Error = restauração falhou
+kpoco -n streaks logs -f pod/restore-check      # mostra "users: N"; N precisa ser >= 1
+kpoco -n streaks get pod restore-check          # Completed = ok; Error = sem dump, restauração falhou ou 0 users
 kpoco -n streaks delete pod restore-check
 ```
 
 ### Copiar um dump para o Mac
 
-O PVC é ReadWriteOnce, mas só há um nó, então um pod auxiliar pode montá-lo:
+`kubectl exec` e `kubectl cp` não funcionam neste cluster (veja "Problemas conhecidos"), então
+a cópia é feita pelo lado do celular, por SSH. O PVC `local-path` é só uma pasta no Debian do
+celular; primeiro descubra qual (o k3s grava em `/var/lib/rancher/k3s/storage/...` dentro do
+chroot, que no Android fica em `/data/linux/root`):
 
 ```bash
-kpoco -n streaks run backup-copy --image=postgres:17-alpine --restart=Never \
-  --overrides='{"spec":{"containers":[{"name":"backup-copy","image":"postgres:17-alpine","command":["sleep","600"],"volumeMounts":[{"name":"b","mountPath":"/backups"}]}],"volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"backups"}}]}}'
-kpoco -n streaks wait --for=condition=Ready pod/backup-copy --timeout=60s
-kpoco -n streaks exec backup-copy -- ls -l /backups
-kpoco cp streaks/backup-copy:/backups/streaks-AAAA-MM-DD.dump ./streaks-AAAA-MM-DD.dump
-kpoco -n streaks delete pod backup-copy
+PV="$(kpoco -n streaks get pvc backups -o jsonpath='{.spec.volumeName}')"
+DIR="$(kpoco get pv "$PV" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')"
+echo "$DIR"     # se sair vazio: kpoco get pv "$PV" -o yaml | grep path
 ```
+
+(O `local-path` do k3s cria PVs `hostPath`; o `{.spec.local.path}` cobre a variante `local`.)
+
+Listar e copiar (o `su --mount-master` enxerga a montagem do Debian):
+
+```bash
+ssh -p 8022 u0_a274@192.168.3.111 "su --mount-master -c 'ls -l /data/linux/root$DIR'"
+ssh -p 8022 u0_a274@192.168.3.111 "su --mount-master -c 'cat /data/linux/root$DIR/streaks-AAAA-MM-DD.dump'" > streaks-AAAA-MM-DD.dump
+```
+
+### Levar um dump do Mac para o PVC
+
+Para restaurar um dump que só existe no Mac (por exemplo depois de perder o celular e recriar o
+cluster), coloque-o de volta na pasta do PVC `backups` (o `DIR` vem do bloco acima):
+
+```bash
+ssh -p 8022 u0_a274@192.168.3.111 \
+  "su --mount-master -c 'cat > /data/linux/root$DIR/streaks-AAAA-MM-DD.dump && chmod 644 /data/linux/root$DIR/streaks-AAAA-MM-DD.dump'" \
+  < streaks-AAAA-MM-DD.dump
+```
+
+O arquivo copiado ganha data de modificação nova: vira o "mais recente" para o `restore-check`
+e só some pela retenção daqui a 7 dias.
 
 ### Restaurar no banco real (destrutivo)
 
 Operação deliberada: `--clean` apaga os objetos atuais antes de recriá-los, e tudo o que foi
 gravado depois do dump é perdido. Antes, faça um backup manual novo e copie-o para o Mac.
-Pare o backend para ninguém gravar durante a restauração:
+
+A restauração roda num Pod próprio, `deploy/k8s/backup/restore.yaml` (fora de qualquer
+`kustomization.yaml`), que monta o PVC `backups` e fala com o Postgres pela rede. O dump é
+escolhido trocando `AAAA-MM-DD` pela data na hora de aplicar:
 
 ```bash
+# 1. Para o backend, para ninguém gravar durante a restauração.
 kpoco -n streaks scale deployment/backend --replicas=0
-kpoco -n streaks exec -i postgres-0 -- sh -c \
-  'pg_restore -U "$POSTGRES_USER" -d streaks --clean --if-exists --no-owner --single-transaction' < streaks-AAAA-MM-DD.dump
+kpoco -n streaks wait --for=delete pod -l app.kubernetes.io/name=backend --timeout=120s   # "no matching resources" = já saíram
+
+# 2. Restaura (troque a data pela do dump escolhido).
+sed 's/AAAA-MM-DD/2026-11-30/' deploy/k8s/backup/restore.yaml | kpoco apply -f -
+kpoco -n streaks logs -f pod/restore        # se o container ainda estiver subindo, repita
+kpoco -n streaks get pod restore            # Completed = restaurado; Error = nada mudou
+kpoco -n streaks delete pod restore
+
+# 3. Religa o backend.
 kpoco -n streaks scale deployment/backend --replicas=2
+kpoco -n streaks rollout status deploy/backend --timeout=300s
 ```
 
-O `pg_restore` roda dentro do `postgres-0`, que já tem `POSTGRES_PASSWORD` no ambiente; a
-conexão local pelo socket não pede senha. `--single-transaction` faz tudo ou nada: se algo
-falhar, o banco continua exatamente como estava e basta tentar de novo (com outro dump, se
-for o caso). O backend volta com 2 réplicas porque é o que o `deployment.yaml` declara (o
-próximo `apply -k` faria o mesmo).
+`--single-transaction` faz tudo ou nada: se algo falhar (inclusive dump inexistente, que o Pod
+recusa antes de começar, listando os dumps disponíveis), o banco continua exatamente como
+estava e basta tentar de novo. O backend volta com 2 réplicas porque é o que o
+`deployment.yaml` declara.
+
+**Atenção:** durante a restauração não rode `deploy/deploy.sh` nem `kpoco apply -k deploy/k8s`:
+os dois devolvem o backend para 2 réplicas, que voltariam a gravar no meio do `pg_restore`.
+
+## Problemas conhecidos
+
+- **`kubectl exec`, probes `exec` e `kubectl cp` não funcionam.** O Docker do celular roda o
+  `runc` com `DOCKER_RAMDISK=true` (chroot em vez de `pivot_root`), e o processo do `exec` cai
+  fora da raiz do container (`kpoco -n streaks exec postgres-0 -- cat /etc/os-release` responde
+  "No such file"). Em vez disso: probes `tcpSocket`/`httpGet`; `kpoco logs` para ver o que
+  acontece; um Job ou Pod próprio para rodar algo no cluster (como `restore-check.yaml` e
+  `restore.yaml`); cópia de arquivos pelo lado do celular, por SSH (acima). Detalhes em
+  `experiments/poco-docker/README.md`.
+- **StatefulSet preso na versão antiga.** Se o `postgres-0` nunca ficou Ready, o StatefulSet não
+  o troca pelo template novo, e o rollout espera para sempre. Apague o pod; ele volta com o
+  template atual e os dados continuam no PVC:
+
+  ```bash
+  kpoco -n streaks delete pod postgres-0
+  ```
+
+- **Migração falhou.** O `deploy.sh` mostra os logs do Job e devolve os `kustomization.yaml` à
+  tag anterior; o backend em produção continua na versão antiga. Corrija, faça commit e publique
+  de novo. No primeiro deploy (banco vazio), admin com senha curta (menos de 12 caracteres) faz
+  o Job falhar: apague `~/.streaks-secrets/admin-password` e rode
+  `deploy/secrets/create-secrets.sh` de novo.

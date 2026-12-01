@@ -67,14 +67,17 @@ spec:
             periodSeconds: 2
             failureThreshold: 60
           # readiness falhou -> o pod sai do Service (para de receber tráfego), mas continua vivo.
+          # timeoutSeconds: o padrão é 1 s, curto para um celular ocupado (GC, build de outra imagem).
           readinessProbe:
             httpGet: { path: /q/health/ready, port: http }
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 3
           # liveness falhou -> o kubelet REINICIA o container (travou, deadlock...).
           livenessProbe:
             httpGet: { path: /q/health/live, port: http }
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           # requests: o que o scheduler reserva no nó. limits: o teto (memória acima = OOMKilled).
           resources:

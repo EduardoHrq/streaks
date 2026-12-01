@@ -167,6 +167,7 @@ commitar) para `~/.kube/poco.yaml`, trocar `127.0.0.1` pelo IP do celular e `def
 | metrics-server `0/1` (`no metrics to serve`); `/metrics/resource` do kubelet lista os containers com CPU e memória `0`; `docker stats` `0B`; dockerd.log: `loading cgroup for <pid>: cgroups: cannot find cgroup mount destination` | quem mede é o shim do containerd: ele lê `/proc/<pid>/cgroup` e, para cada hierarquia ali, procura a montagem; `cpuset` e `schedtune` não estão montados no chroot e ele desiste do container. (O cAdvisor do kubelet vê os cgroups, mas sem rótulos: o suporte a Docker saiu do kubelet no 1.24, então ele depende do que o Docker informa) | **pendente**: montar `schedtune` é fácil; `cpuset` precisa de ajuste no kernel (ver pendências) |
 | pod → pod (mesmo sem NAT), pod → Service, DNS dos pods e Mac → Traefik: timeout. `iptables -L FORWARD -v`: os pacotes terminam no `tetherctrl_FORWARD` (`-j DROP`); `FLANNEL-FWD` com 0 pacotes | com `br_netfilter` (`bridge-nf-call-iptables=1`) até o tráfego dentro da `cni0` passa pela `FORWARD` do Android (policy DROP, tetherctrl terminando em DROP). Docker e kube-proxy inserem no topo; o flannel acrescenta no fim, depois do DROP | `iptables -I FORWARD 1 -s 10.42.0.0/16 -j ACCEPT` e o mesmo com `-d` (no `streaks-docker-start`) |
 | `docker run --user 10000` sem rede mesmo sem Doze | segundo filtro: na criação do socket, o Android nega rede a uid de app instalado sem a permissão `INTERNET`; uid fora do mapa passa | não usar uid 10000–19999 em pods |
+| probe `exec` falha com `executable file not found`; `kubectl exec postgres-0 -- cat /etc/os-release` → `No such file`; `kubectl cp` também falha (usa `exec` + `tar`) | o runc roda com `DOCKER_RAMDISK=true` (chroot em vez de `pivot_root`, ver a trava do Docker acima) e o processo do `exec` entra nos namespaces do container mas cai fora da raiz dele | probes `tcpSocket`/`httpGet`; nada de `kubectl exec`/`cp`: logs, Jobs/Pods próprios e cópia de arquivos pelo lado do celular (ver `deploy/README.md`). **Pendente** (correção de raiz): namespace de montagem privado para o Docker, para o runc voltar a usar `pivot_root` (ver "Sem `DOCKER_RAMDISK`" nas pendências) |
 
 ## Tailscale (entrada HTTPS de qualquer lugar)
 
@@ -206,11 +207,13 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1/whoami   # esperado: 2
 tailscale serve --bg http://127.0.0.1:80
 ```
 
-Se o `curl` não der 200, o alvo do `serve` passa a ser `http://192.168.3.111:80` (o DNAT do
-ServiceLB pode não valer para loopback). A confirmar no celular.
+Confirmado no celular: `curl http://127.0.0.1/whoami` dá 200 (o DNAT do ServiceLB vale para
+loopback), então o alvo do `serve` é `http://127.0.0.1:80`. (Se um dia não der, a alternativa é
+`http://192.168.3.111:80`.)
 
 Do Mac, com a tailnet ativa, o `whoami` responde em `https://streaks.<tailnet>/whoami`. O `Host`
-deve chegar como `streaks.<tailnet>`:
+passa pelo `tailscale serve` sem mudar: o `whoami` mostrou `Host: streaks.taila5e12c.ts.net`, e
+é por esse nome que o Ingress do Traefik escolhe a rota:
 
 ```bash
 curl -s https://streaks.<tailnet>/whoami | grep -E "^(Host|Hostname):"

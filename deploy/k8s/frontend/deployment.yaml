@@ -43,13 +43,16 @@ spec:
             preStop:
               sleep:
                 seconds: 5
+          # timeoutSeconds: o padrão é 1 s, curto para um celular ocupado.
           readinessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 3
           livenessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             requests: { cpu: 10m, memory: 16Mi }

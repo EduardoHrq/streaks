@@ -31,7 +31,8 @@ resources:
   - ingress.yaml
   - backup/
 
-# Tag das imagens: o script de deploy troca CHANGE_ME pela tag da build (sed em "newTag:").
+# Tag das imagens: o hash curto do commit publicado. O deploy/deploy.sh reescreve as linhas
+# de tag abaixo a cada publicação (sed); depois de um deploy bem-sucedido, commite a troca.
 # Os manifests só dizem "streaks-backend"/"streaks-frontend"; a tag nasce aqui.
 images:
   - name: streaks-backend
