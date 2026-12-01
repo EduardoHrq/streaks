@@ -157,4 +157,17 @@ class DayStateTest {
         assertEquals(setOf(SubstepId("s1")), history(h, listOf(entry)).cell(TODAY).steps)
         assertEquals(emptySet<SubstepId>(), history(h).cell(TODAY).steps)
     }
+
+    @Test
+    fun `celula deixa de fora etapas que sairam do checklist`() {
+        val h = habit(checklist = checklist(2))
+        val entry = Entry(TODAY, n("0"), setOf(SubstepId("s1"), SubstepId("apagada")))
+        assertEquals(setOf(SubstepId("s1")), history(h, listOf(entry)).cell(TODAY).steps)
+    }
+
+    @Test
+    fun `celula sem checklist nao traz etapas`() {
+        val entry = Entry(TODAY, n("1"), setOf(SubstepId("velha")))
+        assertEquals(emptySet<SubstepId>(), history(habit(), listOf(entry)).cell(TODAY).steps)
+    }
 }

@@ -12,6 +12,7 @@ import app.streaks.domain.habit.isDoneEntry
 import app.streaks.domain.habit.isScheduledOn
 import app.streaks.domain.habit.limitUsed
 import app.streaks.domain.habit.progressOf
+import app.streaks.domain.shared.SubstepId
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -105,7 +106,7 @@ class HabitHistory(
 
     fun cell(day: LocalDate): DayCell {
         val entry = byDay[day]
-        fun of(state: DayState, progress: Progress? = null) = DayCell(day, state, progress, entry?.value, entry?.steps.orEmpty())
+        fun of(state: DayState, progress: Progress? = null) = DayCell(day, state, progress, entry?.value, currentSteps(entry))
         if (day.isAfter(today)) return of(DayState.FUTURE)
         if (day.isBefore(startedAt)) return of(DayState.BEFORE_START)
         if (habit.kind == HabitKind.NEGATIVE) return of(if (entry != null) DayState.RELAPSE else DayState.DONE)
@@ -125,6 +126,12 @@ class HabitHistory(
         }
         return of(if (day == today) DayState.TODAY_PENDING else DayState.MISSED, progress)
     }
+
+    /** Ids de etapas que ainda estão no checklist: um registro pode guardar etapas já apagadas. */
+    private val currentStepIds: Set<SubstepId> = habit.checklist?.steps.orEmpty().map { it.id }.toSet()
+
+    private fun currentSteps(entry: Entry?): Set<SubstepId> =
+        entry?.steps.orEmpty().filterTo(mutableSetOf()) { it in currentStepIds }
 
     private fun hasAnyProgress(entry: Entry): Boolean =
         entry.value.signum() > 0 || entry.steps.isNotEmpty()

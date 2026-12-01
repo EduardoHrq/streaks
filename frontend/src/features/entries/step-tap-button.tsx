@@ -25,7 +25,9 @@ export function StepTapButton({ item, stepId, done, date, disabled: disabledProp
 
   const toggle = () => {
     const current = cachedCheckedSteps(client, habit.id, date) ?? item.cell.checkedSteps;
-    const others = current.filter((s) => s !== stepId);
+    // Uma etapa apagada do checklist não volta no PUT: a API recusaria a lista inteira.
+    const known = new Set(habit.checklist?.steps.map((s) => s.id) ?? []);
+    const others = current.filter((s) => s !== stepId && known.has(s));
     void actions.set(0, done ? others : [...others, stepId]);
   };
 

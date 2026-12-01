@@ -57,6 +57,14 @@ test("desmarcar a etapa manda as etapas atuais menos ela", async () => {
   await vi.waitFor(() => expect(bodies).toEqual([{ value: 0, steps: ["s2"] }]));
 });
 
+test("etapas que saíram do checklist não vão no PUT", async () => {
+  const bodies: unknown[] = [];
+  putTo(TODAY, bodies);
+  renderWithClient(<StepTapButton item={item({ habit: email, cell: cell({ state: "PARTIAL", checkedSteps: ["apagada", "s2"] }) })} stepId="s1" done={false} date={TODAY} />);
+  await userEvent.click(screen.getByRole("button", { name: "Marcar Olhar e-mail · Manhã como feito" }));
+  await vi.waitFor(() => expect(bodies).toEqual([{ value: 0, steps: ["s2", "s1"] }]));
+});
+
 test("enquanto envia, um segundo toque é ignorado", async () => {
   const bodies: unknown[] = [];
   putTo(TODAY, bodies, 80);
