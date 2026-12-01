@@ -15,8 +15,10 @@ internal fun parseHabitId(raw: String): HabitId =
     try { HabitId(UUID.fromString(raw)) } catch (e: IllegalArgumentException) { throw DomainError.NotFound("habit") }
 
 internal fun parseDate(field: String, raw: String?): LocalDate =
-    try { LocalDate.parse(raw ?: throw DomainError.Invalid(field, ErrorCode.REQUEST_REQUIRED, "required")) }
-    catch (e: DateTimeParseException) { throw DomainError.Invalid(field, ErrorCode.REQUEST_DATE_FORMAT, "expected yyyy-MM-dd") }
+    try {
+        LocalDate.parse(raw ?: throw DomainError.Invalid(field, ErrorCode.REQUEST_REQUIRED, "required"))
+            .also { if (it.year !in 1..9999) throw DateTimeParseException("year out of range", raw, 0) }
+    } catch (e: DateTimeParseException) { throw DomainError.Invalid(field, ErrorCode.REQUEST_DATE_FORMAT, "expected yyyy-MM-dd") }
 
 private val TIME_RAW = Regex("""^\d{2}:\d{2}$""")
 

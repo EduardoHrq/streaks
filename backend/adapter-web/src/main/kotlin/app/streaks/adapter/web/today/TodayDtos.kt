@@ -29,7 +29,32 @@ data class TodayItemDto(
     val canIncrement: Boolean,
 )
 
-data class TodayDto(val date: LocalDate, val items: List<TodayItemDto>)
+data class AgendaRowDto(
+    val habitId: String,
+    val stepId: String?,
+    val start: String?,
+    val durationMinutes: Int?,
+    val end: String?,
+    val stepDone: Boolean?,
+)
+
+data class AgendaSectionDto(
+    @field:Schema(enumeration = ["ANYTIME", "TIMED", "OFF_DAY"])
+    val kind: String,
+    val start: String?,
+    val rows: List<AgendaRowDto>,
+)
+
+data class DayProgressDto(val date: LocalDate, val progress: Double?)
+
+data class WeekSummaryDto(val days: List<DayProgressDto>, val progress: Double?)
+
+data class TodayDto(
+    val date: LocalDate,
+    val items: List<TodayItemDto>,
+    val sections: List<AgendaSectionDto>,
+    val weekSummary: WeekSummaryDto,
+)
 
 data class TotalsDto(val doneDays: Int, val dueDays: Int, val amount: BigDecimal, val rate: Double)
 

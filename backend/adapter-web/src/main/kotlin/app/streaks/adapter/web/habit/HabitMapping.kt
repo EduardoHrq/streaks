@@ -87,7 +87,7 @@ fun Habit.toDto() = HabitDto(
     times = times.map { it.toDto() },
 )
 
-private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+internal val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun TimeSlotDto.toDomain(startField: String): TimeSlot = TimeSlot(parseTime(startField, start), durationMinutes)
 
