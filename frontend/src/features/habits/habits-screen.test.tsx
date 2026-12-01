@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { nav } from "@/test/navigation";
 import { server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
 import { avoid, habit, yesNo } from "@/test/fixtures";
@@ -29,4 +30,15 @@ test("reordenar manda PUT order com a nova ordem", async () => {
   await vi.waitFor(() => expect(body).toEqual({ ids: ["h-agua", "h-fumar", "h-ler"] }));
   expect(screen.getAllByRole("listitem").map((r) => within(r).getByRole("link").textContent)).toEqual(["Água", "Não fumar", "Ler 20 minutos"]);
   expect(screen.getByRole("button", { name: "Mover Água para cima" })).toBeDisabled();
+});
+
+test("tocar no bloco abre o detalhe; mover não", async () => {
+  server.use(http.get("/api/habits", () => HttpResponse.json(list)));
+  renderWithClient(<HabitsScreen />);
+  const rows = await screen.findAllByRole("listitem");
+  await userEvent.click(within(rows[1]).getByText("Seg e sex"));
+  expect(nav.push).toHaveBeenCalledWith(`/habito?id=${list[1].id}`);
+  nav.push.mockClear();
+  await userEvent.click(within(rows[0]).getByRole("button", { name: "Mover Água para baixo" }));
+  expect(nav.push).not.toHaveBeenCalled();
 });

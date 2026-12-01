@@ -3,6 +3,7 @@
 import { Flame } from "lucide-react";
 import type { DayCellDto, TodayItemDto } from "@/api/types";
 import { amountLabel } from "@/features/habits/habit-labels";
+import { isBlockClick } from "@/shared/lib/block-click";
 import { cn } from "@/shared/lib/utils";
 import { DayChip } from "@/features/calendar/day-chip";
 import { TapButton } from "@/features/entries/tap-button";
@@ -24,11 +25,12 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
   return (
     <li
       className={cn(
-        "flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-3.5 transition-colors duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300",
+        "flex cursor-pointer items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-3.5 transition-colors duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300",
         !item.due && "border-dashed bg-transparent",
         selected && "border-muted-foreground",
       )}
       style={{ animationDelay: `${index * 40}ms` }}
+      onClick={(e) => isBlockClick(e) && onOpen(habit.id)}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline gap-2">

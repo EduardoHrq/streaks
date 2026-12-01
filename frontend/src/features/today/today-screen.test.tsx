@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { nav } from "@/test/navigation";
 import { server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
 import { cell, habit, item, today, TODAY, yesNo } from "@/test/fixtures";
@@ -34,6 +35,25 @@ test("linha mostra o DayViewDto devolvido sem recalcular", async () => {
   await userEvent.click(within(row).getByRole("button", { name: "Somar 250 ml em Água" }));
   expect(await within(row).findByLabelText("Sequência de 13 dias")).toBeInTheDocument();
   expect(within(row).getByText("2.000 / 2.000 ml")).toBeInTheDocument();
+});
+
+test("tocar no bloco abre o detalhe; o botão de toque não", async () => {
+  let posted = false;
+  server.use(
+    http.get("/api/today", () => HttpResponse.json(today([item({ cell: cell({ state: "PARTIAL", value: 1750, fraction: 0.875 }) })]))),
+    http.post(`/api/habits/h-agua/entries/${TODAY}/increment`, () => {
+      posted = true;
+      return HttpResponse.json({ habitId: "h-agua", cell: cell({ state: "DONE", value: 2000, laps: 1, fraction: 0 }), currentStreak: 13, canIncrement: false });
+    }),
+  );
+  renderWithClient(<TodayScreen />);
+  await userEvent.click(await screen.findByText("1.750 / 2.000 ml"));
+  expect(nav.push).toHaveBeenCalledTimes(1);
+  expect(nav.push.mock.calls[0][0]).toMatch(/^(\/habito\?id=|\/\?habito=)h-agua$/);
+  nav.push.mockClear();
+  await userEvent.click(screen.getByRole("button", { name: "Somar 250 ml em Água" }));
+  await vi.waitFor(() => expect(posted).toBe(true));
+  expect(nav.push).not.toHaveBeenCalled();
 });
 
 test("sem hábitos mostra o convite para criar", async () => {

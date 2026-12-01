@@ -5,12 +5,14 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { HabitDto } from "@/api/types";
 import { useHabits, useReorder } from "@/api/queries";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { isBlockClick } from "@/shared/lib/block-click";
 import { withAlpha } from "@/shared/lib/colors";
 import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
 import { HabitIcon } from "@/features/habits/habit-icon";
@@ -65,12 +67,14 @@ export function HabitsScreen() {
 type RowProps = { habit: HabitDto; first: boolean; last: boolean; onUp: () => void; onDown: () => void };
 
 function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
+  const router = useRouter();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: habit.id });
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center gap-3 rounded-xl border bg-card p-3 ${isDragging ? "opacity-70" : ""}`}
+      onClick={(e) => isBlockClick(e) && router.push(`/habito?id=${habit.id}`)}
+      className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 ${isDragging ? "opacity-70" : ""}`}
     >
       <button
         ref={setActivatorNodeRef}
