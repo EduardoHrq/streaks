@@ -2,6 +2,7 @@
 
 import { Flame } from "lucide-react";
 import type { AgendaRowDto, DayCellDto, TodayItemDto } from "@/api/types";
+import { useTodayDate } from "@/api/queries";
 import { amountLabel } from "@/features/habits/habit-labels";
 import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 import { DayChip } from "@/features/calendar/day-chip";
@@ -29,6 +30,9 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
   const stepId = row?.stepId ?? null;
   const step = stepId ? habit.checklist?.steps.find((s) => s.id === stepId) : undefined;
   const name = step ? `${habit.name} · ${step.title}` : habit.name;
+  // "Hoje" segundo a API; sem saber ainda, o texto não afirma que foi hoje.
+  const todayDate = useTodayDate();
+  const label = amountLabel(item, date === todayDate);
   const until = row?.durationMinutes != null && row.end ? `até ${row.end} · ${formatDuration(row.durationMinutes)}` : null;
   return (
     <HabitBlock
@@ -64,8 +68,8 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
             />
           ))}
         </div>
-        <span key={amountLabel(item)} className="text-[13px] text-muted-foreground animate-in fade-in duration-300">
-          {amountLabel(item)}
+        <span key={label} className="text-[13px] text-muted-foreground animate-in fade-in duration-300">
+          {label}
           {until && <span className="whitespace-nowrap">{" · "}<span>{until}</span></span>}
         </span>
       </div>

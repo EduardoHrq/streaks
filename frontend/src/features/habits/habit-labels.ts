@@ -65,8 +65,11 @@ export function timesLabel(times: TimeSlotDto[]): string {
 const NUMBER = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
 export const formatAmount = (n: number) => NUMBER.format(n);
 
-/** A linha de texto de um hábito no Hoje. Só formata o que a API mandou. */
-export function amountLabel(item: TodayItemDto): string {
+/**
+ * A linha de texto de um hábito no Hoje. Só formata o que a API mandou.
+ * [isToday]: se o dia da linha é hoje (segundo a API); fora de hoje o texto não diz "hoje".
+ */
+export function amountLabel(item: TodayItemDto, isToday = true): string {
   const { habit, cell } = item;
   const unit = habit.goal.unit ? ` ${habit.goal.unit}` : "";
   const value = formatAmount(cell.value ?? 0);
@@ -84,7 +87,7 @@ export function amountLabel(item: TodayItemDto): string {
       return required && required < total ? `${base} · mínimo ${required}` : base;
     }
     case "avoid":
-      if (cell.state === "RELAPSE") return "Recaída registrada hoje";
+      if (cell.state === "RELAPSE") return isToday ? "Recaída registrada hoje" : "Recaída registrada neste dia";
       return `${item.currentStreak} ${item.currentStreak === 1 ? "dia" : "dias"} sem recaída`;
     case "yesno":
       return cell.state === "DONE" ? "Feito" : frequencyLabel(habit.schedule);

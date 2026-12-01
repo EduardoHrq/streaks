@@ -329,3 +329,16 @@ test("dia escolhido que não carrega mantém cabeçalho, faixa e Ir para hoje, c
   expect(screen.queryByText("Não foi possível carregar o Hoje.")).toBeNull();
 });
 
+test("recaída num dia passado não diz que foi hoje", async () => {
+  const past = "2026-11-17";
+  server.use(
+    http.get("/api/today", ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date") ?? TODAY;
+      return HttpResponse.json(today([item({ habit: avoid(), currentStreak: 0, cell: cell({ date, state: "RELAPSE" }) })], date));
+    }),
+  );
+  renderWithClient(<TodayScreen date={past} />);
+  await screen.findByRole("button", { name: "Ir para hoje" });
+  expect(await screen.findByText("Recaída registrada neste dia")).toBeInTheDocument();
+  expect(screen.queryByText("Recaída registrada hoje")).toBeNull();
+});

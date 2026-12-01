@@ -32,6 +32,7 @@ test("texto de quantidade do dia", () => {
   expect(amountLabel(item({ habit: checklistHabit(), cell: cell({ checkedSteps: ["s1"] }) }))).toBe("1 de 3 etapas · mínimo 2");
   expect(amountLabel(item({ habit: avoid(), currentStreak: 41, cell: cell({ state: "DONE" }) }))).toBe("41 dias sem recaída");
   expect(amountLabel(item({ habit: avoid(), currentStreak: 0, cell: cell({ state: "RELAPSE" }) }))).toBe("Recaída registrada hoje");
+  expect(amountLabel(item({ habit: avoid(), currentStreak: 0, cell: cell({ date: "2026-11-17", state: "RELAPSE" }) }), false)).toBe("Recaída registrada neste dia");
   expect(amountLabel(item({ habit: yesNo(), cell: cell({ state: "DONE" }) }))).toBe("Feito");
   expect(amountLabel(item({ habit: yesNo() }))).toBe("Todo dia");
 });
