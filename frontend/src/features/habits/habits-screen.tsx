@@ -12,7 +12,7 @@ import { useHabits, useReorder } from "@/api/queries";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { withAlpha } from "@/shared/lib/colors";
+import { habitBadge } from "@/shared/lib/colors";
 import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
 import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 
@@ -80,7 +80,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
         ref={setActivatorNodeRef}
         type="button"
         aria-label={`Arrastar ${habit.name}`}
-        className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground"
+        className="-mx-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground"
         {...attributes}
         {...listeners}
       >
@@ -92,7 +92,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
           {habit.name}
         </Link>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline" style={{ background: withAlpha(habit.color, "26"), borderColor: withAlpha(habit.color, "66"), color: habit.color }}>
+          <Badge variant="outline" style={habitBadge(habit.color)}>
             {typeLabel(habitType(habit))}
           </Badge>
           <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>

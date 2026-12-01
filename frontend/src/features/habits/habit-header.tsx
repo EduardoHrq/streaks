@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { HabitDto } from "@/api/types";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { withAlpha } from "@/shared/lib/colors";
+import { habitBadge } from "@/shared/lib/colors";
 import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
 import { HabitIconTile } from "@/features/habits/habit-block";
 
@@ -16,7 +16,7 @@ export function HabitHeader({ habit }: { habit: HabitDto }) {
           <div className="flex min-w-0 flex-col gap-1.5">
             <h2 className="text-2xl font-extrabold tracking-tight">{habit.name}</h2>
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant="outline" style={{ background: withAlpha(habit.color, "26"), borderColor: withAlpha(habit.color, "66"), color: habit.color }}>
+              <Badge variant="outline" style={habitBadge(habit.color)}>
                 {typeLabel(habitType(habit))}
               </Badge>
               <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>

@@ -29,7 +29,7 @@ export function GlassNav() {
             aria-label={n.label}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "glass-nav-item flex flex-col items-center justify-center gap-0.5 rounded-full text-foreground/60",
+              "glass-nav-item flex flex-col items-center justify-center gap-0.5 rounded-full text-foreground/70",
               show ? "h-[50px] w-[66px]" : "h-11 w-[50px]",
               active && "text-foreground",
             )}

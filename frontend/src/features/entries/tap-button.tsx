@@ -18,6 +18,7 @@ import { formatAmount, habitType } from "@/features/habits/habit-labels";
 import { ChecklistSheet } from "@/features/entries/checklist-sheet";
 import { ProgressRing } from "@/shared/components/progress-ring";
 import { useEntryActions } from "@/features/entries/use-entry-actions";
+import { habitInk, habitWash } from "@/shared/lib/colors";
 
 type Props = { item: TodayItemDto; date: string; disabled?: boolean };
 
@@ -28,8 +29,8 @@ function ringFraction(cell: DayCellDto): number {
   return 0;
 }
 
-/** O fundo tingido do estado pendente: a cor do hábito a 22%. */
-const tint = (color: string) => `color-mix(in srgb, ${color} 22%, transparent)`;
+/** O fundo tingido do estado pendente: a cor do hábito a 22% (16% no claro). */
+const tint = (color: string) => habitWash(color, "tap");
 
 /** O botão de um toque de cada hábito, que escolhe a ação pelo tipo. */
 export function TapButton({ item, date, disabled: disabledProp = false }: Props) {
@@ -84,7 +85,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         className="flex size-12 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-300 active:scale-90 disabled:opacity-60"
         style={{ background: done ? habit.color : tint(habit.color) }}
       >
-        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "var(--on-habit)" : habit.color }} aria-hidden />}
+        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "var(--on-habit)" : habitInk(habit.color) }} aria-hidden />}
       </button>
     );
   }

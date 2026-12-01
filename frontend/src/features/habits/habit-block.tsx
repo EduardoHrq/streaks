@@ -1,6 +1,7 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { HabitIcon } from "@/features/habits/habit-icon";
 import { isBlockClick } from "@/shared/lib/block-click";
+import { habitInk, habitWash } from "@/shared/lib/colors";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
@@ -13,10 +14,10 @@ type Props = {
   children: ReactNode;
 } & Omit<ComponentProps<"li">, "color">;
 
-/** Fundo e borda tingidos pela cor do hábito: ~16% à esquerda até a superfície neutra a 70% da largura. */
+/** Fundo e borda tingidos pela cor do hábito: forte à esquerda (16% no escuro, 10% no claro) até a superfície a 70% da largura. */
 export function habitTint(color: string): CSSProperties {
   return {
-    background: `linear-gradient(100deg, color-mix(in srgb, ${color} 16%, var(--card)) 0%, var(--card) 70%)`,
+    background: `linear-gradient(100deg, ${habitWash(color, "block", "var(--card)")} 0%, var(--card) 70%)`,
     borderColor: `color-mix(in srgb, ${color} 22%, var(--border))`,
   };
 }
@@ -49,14 +50,14 @@ export function HabitBlock({ color, muted = false, selected = false, onOpen, cla
   );
 }
 
-/** Quadrado arredondado com o ícone do hábito na cor dele, sobre um fundo tingido. */
+/** Quadrado arredondado com o ícone do hábito na cor dele (escurecida no claro), sobre um fundo tingido. */
 export function HabitIconTile({ icon, color, size = 36 }: { icon: string; color: string; size?: number }) {
   return (
     <span
       className={cn("flex shrink-0 items-center justify-center", size > 36 ? "rounded-xl" : "rounded-lg")}
-      style={{ width: size, height: size, background: `color-mix(in srgb, ${color} 26%, var(--card))`, color }}
+      style={{ width: size, height: size, background: habitWash(color, "tile", "var(--card)") }}
     >
-      <HabitIcon name={icon} className={size > 36 ? "size-6" : "size-5"} style={{ color }} aria-hidden />
+      <HabitIcon name={icon} className={size > 36 ? "size-6" : "size-5"} style={{ color: habitInk(color) }} aria-hidden />
     </span>
   );
 }

@@ -138,5 +138,9 @@ test("sim-não pendente fica tingido, feito fica cheio", () => {
   setup(item({ habit, cell: cell({ state: "DONE", value: 1, laps: 1 }) }));
   const filled = screen.getByRole("button", { name: "Desmarcar Ler 20 minutos" });
   expect(filled).toHaveAttribute("data-tone", "filled");
-  expect(filled.style.background).not.toBe("");
+  // A cor do hábito pura (o jsdom normaliza o hex para rgb).
+  const probe = document.createElement("span");
+  probe.style.background = habit.color;
+  expect(filled.style.background).toBe(probe.style.background);
+  expect(filled.style.background).not.toContain("color-mix");
 });

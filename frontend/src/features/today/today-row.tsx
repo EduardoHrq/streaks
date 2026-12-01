@@ -6,6 +6,7 @@ import { amountLabel } from "@/features/habits/habit-labels";
 import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 import { DayChip } from "@/features/calendar/day-chip";
 import { TapButton } from "@/features/entries/tap-button";
+import { habitInk } from "@/shared/lib/colors";
 
 type Props = {
   item: TodayItemDto;
@@ -37,7 +38,7 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
             {habit.name}
           </button>
           <span className="flex items-center gap-0.5 text-[13px] font-semibold text-muted-foreground" aria-label={`Sequência de ${item.currentStreak} dias`}>
-            <Flame className="size-3.5" style={{ color: habit.color }} aria-hidden />
+            <Flame className="size-3.5" style={{ color: habitInk(habit.color) }} aria-hidden />
             <span key={item.currentStreak} className="inline-block animate-in zoom-in-50 duration-300">
               {item.currentStreak}
             </span>

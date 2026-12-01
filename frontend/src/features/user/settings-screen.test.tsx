@@ -6,6 +6,8 @@ import { nav } from "@/test/navigation";
 import { renderWithClient } from "@/test/render";
 import { SettingsScreen } from "@/features/user/settings-screen";
 
+afterEach(() => localStorage.removeItem("streaks.navLabels"));
+
 const me = { id: "u", email: "dev@streaks.local", timezone: "America/Sao_Paulo", weekStart: "MONDAY" };
 
 test("ajustes envia timezone e início da semana", async () => {
