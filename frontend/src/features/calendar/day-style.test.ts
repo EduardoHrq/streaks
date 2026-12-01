@@ -3,6 +3,10 @@ import { cell } from "@/test/fixtures";
 
 const blue = "#60a5fa";
 
+test("DONE escreve com a cor de texto sobre o hábito", () => {
+  expect(dayStyle(cell({ state: "DONE" }), blue, false).fg).toBe("var(--on-habit)");
+});
+
 test("DONE é cor cheia mesmo com fraction da volta seguinte", () => {
   expect(dayStyle(cell({ state: "DONE", laps: 1, fraction: 0.25 }), blue, false).bg).toBe(blue);
 });

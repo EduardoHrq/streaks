@@ -18,7 +18,7 @@ export default function NewHabitPage() {
             <ChevronLeft />
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight">Novo hábito</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Novo hábito</h1>
       </div>
       <HabitForm today={today} onDone={(saved) => router.replace(`/habito?id=${saved.id}`)} />
     </main>

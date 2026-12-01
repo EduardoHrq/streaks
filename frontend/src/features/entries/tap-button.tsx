@@ -80,7 +80,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,transform] duration-300 active:scale-90 disabled:opacity-60"
         style={{ borderColor: habit.color, background: done ? habit.color : "transparent" }}
       >
-        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "#0a0a0a" : "#525252" }} aria-hidden />}
+        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "var(--on-habit)" : "#525252" }} aria-hidden />}
       </button>
     );
   }
@@ -109,7 +109,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         <ProgressRing fraction={fraction} color={habit.color}>
           <span
             className="flex size-[38px] items-center justify-center rounded-full text-xs font-bold transition-colors duration-300"
-            style={{ background: done ? habit.color : "var(--card)", color: done ? "#0a0a0a" : undefined }}
+            style={{ background: done ? habit.color : "var(--card)", color: done ? "var(--on-habit)" : undefined }}
           >
             {busy ? spinner : text ?? <Check className="size-4 animate-in zoom-in-50 duration-300" strokeWidth={3} aria-hidden />}
           </span>

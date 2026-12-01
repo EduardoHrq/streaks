@@ -24,7 +24,7 @@ export function dayStyle(cell: DayCellDto, color: string, isToday: boolean): Day
   let style: Omit<DayStyle, "label">;
   switch (cell.state) {
     case "DONE":
-      style = { bg: color, border: "none", fg: "#0a0a0a" };
+      style = { bg: color, border: "none", fg: "var(--on-habit)" };
       break;
     case "PARTIAL":
       style = { bg: withAlpha(color, (cell.fraction ?? 0) >= 0.5 ? "99" : "4d"), border: "none", fg: "#fafafa" };

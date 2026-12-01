@@ -46,7 +46,7 @@ export function HabitsScreen() {
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 p-4 md:pt-8">
-      <h1 className="text-2xl font-bold tracking-tight">Hábitos</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Hábitos</h1>
       {ids.length === 0 ? (
         <p className="text-muted-foreground">Nenhum hábito ainda.</p>
       ) : (
@@ -87,7 +87,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
         <GripVertical className="size-5" aria-hidden />
       </button>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg" style={{ background: habit.color }}>
-        <HabitIcon name={habit.icon} className="size-5 text-black" aria-hidden />
+        <HabitIcon name={habit.icon} className="size-5 text-[color:var(--on-habit)]" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link href={`/habito?id=${habit.id}`} className="truncate font-semibold hover:underline">

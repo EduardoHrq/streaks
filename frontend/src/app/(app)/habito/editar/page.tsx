@@ -22,7 +22,7 @@ function EditHabit() {
             <ChevronLeft />
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight">Editar hábito</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Editar hábito</h1>
       </div>
       {habit.isError && <p className="text-muted-foreground">{loadErrorMessage(habit.error)}</p>}
       {!habit.data && !habit.isError && <Skeleton className="h-96 rounded-xl" />}

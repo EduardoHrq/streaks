@@ -60,7 +60,7 @@ export function TodayScreen({ selectedId = null, disabled = false }: Props) {
       <div className="flex items-end justify-between gap-3 px-1 pb-2">
         <div className="flex flex-col gap-0.5">
           <span className="text-sm text-muted-foreground">{formatLongDate(data.date)}</span>
-          <h1 className="text-3xl font-bold tracking-tight">Hoje</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">Hoje</h1>
         </div>
         <Button variant="outline" size="icon" className="size-11 md:hidden" asChild>
           <Link href="/habito/novo" aria-label="Novo hábito">

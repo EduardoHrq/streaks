@@ -264,7 +264,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
                     setSchedule({ weekdays: on ? (form.schedule.weekdays ?? []).filter((d) => d !== w.day) : [...(form.schedule.weekdays ?? []), w.day] })
                   }
                   className="h-10 rounded-md border text-[13px] font-semibold"
-                  style={on ? { background: form.color, color: "#0a0a0a", borderColor: form.color } : undefined}
+                  style={on ? { background: form.color, color: "var(--on-habit)", borderColor: form.color } : undefined}
                 >
                   {w.short}
                 </button>
@@ -353,7 +353,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
                 className="flex size-11 items-center justify-center rounded-lg border"
                 style={on ? { background: form.color, borderColor: form.color } : undefined}
               >
-                <i.icon className={cn("size-5", on && "text-black")} aria-hidden />
+                <i.icon className={cn("size-5", on && "text-[color:var(--on-habit)]")} aria-hidden />
               </button>
             );
           })}

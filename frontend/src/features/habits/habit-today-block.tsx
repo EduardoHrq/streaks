@@ -58,7 +58,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
             <Minus />
           </Button>
           <Button
-            className="h-11 rounded-full px-4 font-bold text-black transition-transform active:scale-95"
+            className="h-11 rounded-full px-4 font-bold text-[color:var(--on-habit)] transition-transform active:scale-95"
             style={{ background: habit.color }}
             aria-label={`Somar ${step}`}
             aria-busy={actions.busy}

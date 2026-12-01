@@ -55,7 +55,7 @@ export function SettingsScreen() {
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4 md:pt-8">
-      <h1 className="text-2xl font-bold tracking-tight">Ajustes</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Ajustes</h1>
       <div className="flex flex-col gap-2">
         <Label htmlFor="timezone">Fuso horário</Label>
         <select

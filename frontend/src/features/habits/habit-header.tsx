@@ -13,10 +13,10 @@ export function HabitHeader({ habit }: { habit: HabitDto }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3.5">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl" style={{ background: habit.color }}>
-            <HabitIcon name={habit.icon} className="size-6 text-black" aria-hidden />
+            <HabitIcon name={habit.icon} className="size-6 text-[color:var(--on-habit)]" aria-hidden />
           </span>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <h2 className="text-2xl font-bold tracking-tight">{habit.name}</h2>
+            <h2 className="text-2xl font-extrabold tracking-tight">{habit.name}</h2>
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="outline" style={{ background: withAlpha(habit.color, "26"), borderColor: withAlpha(habit.color, "66"), color: habit.color }}>
                 {typeLabel(habitType(habit))}
