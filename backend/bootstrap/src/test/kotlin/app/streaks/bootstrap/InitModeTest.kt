@@ -10,9 +10,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Perfil com as variáveis STREAKS_ADMIN_* que o Job de init recebe em produção. */
+/**
+ * Perfil com as variáveis STREAKS_ADMIN_* que o Job de init recebe em produção.
+ *
+ * O admin só é semeado num banco SEM usuários, e os outros testes deste módulo inserem usuários.
+ * Um nome de banco próprio muda a configuração do Dev Services, que então sobe um Postgres novo
+ * (vazio) para este perfil: o teste não depende da ordem de execução das classes.
+ */
 class InitAdminProfile : QuarkusTestProfile {
     override fun getConfigOverrides() = mapOf(
+        "quarkus.datasource.devservices.db-name" to "streaks_init",
         "streaks.admin.email" to "init@streaks.local",
         "streaks.admin.password" to "init-password-123",
     )
