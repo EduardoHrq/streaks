@@ -748,8 +748,9 @@ export interface paths {
         /** Today */
         get: {
             parameters: {
-                query: {
-                    date: string | null;
+                query?: {
+                    /** @description O dia (yyyy-mm-dd); sem ele, hoje no fuso do usuário. */
+                    date?: string | null;
                 };
                 header?: never;
                 path?: never;
