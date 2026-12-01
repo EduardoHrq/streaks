@@ -69,3 +69,33 @@ test("sim/não: marcar e desmarcar", async ({ page }) => {
   await row.getByRole("button", { name: `Desmarcar ${name}` }).click();
   await expect(row.getByRole("button", { name: `Marcar ${name} como feito` })).toBeVisible();
 });
+
+test("checklist com horários: marcar uma etapa na agenda mantém a outra pendente e sobe a barra de hoje", async ({ page }) => {
+  const name = `Olhar e-mail ${Date.now()}`;
+  await login(page);
+  await createHabit(page, async () => {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Checklist/ }).click();
+    await dialog.getByLabel("Nome").fill(name);
+    while ((await dialog.getByLabel(/^Etapa \d+$/).count()) < 2) await dialog.getByRole("button", { name: "Adicionar etapa" }).click();
+    await dialog.getByLabel("Etapa 1", { exact: true }).fill("Manhã");
+    await dialog.getByLabel("Horário da etapa 1").fill("10:00");
+    await dialog.getByLabel("Etapa 2", { exact: true }).fill("Noite");
+    await dialog.getByLabel("Horário da etapa 2").fill("22:00");
+  });
+
+  const todayDay = page.getByRole("group", { name: "Dias da semana" }).locator('[aria-current="date"]');
+  const percentOf = async () => Number(/(\d+)%/.exec((await todayDay.getAttribute("aria-label")) ?? "")?.[1] ?? NaN);
+
+  await expect(page.getByRole("heading", { name: "10:00" })).toBeVisible();
+  const morning = `${name} · Manhã`;
+  const night = `${name} · Noite`;
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "10:00" }) });
+  await expect(section.getByText(morning)).toBeVisible();
+  const before = await percentOf();
+
+  await page.getByRole("button", { name: `Marcar ${morning} como feito` }).click();
+  await expect(page.getByRole("button", { name: `Desmarcar ${morning}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Marcar ${night} como feito` })).toBeVisible();
+  await expect.poll(percentOf).toBeGreaterThan(before);
+});
