@@ -297,3 +297,35 @@ test("abrir um hábito em tela larga mantém o dia escolhido", async () => {
     window.matchMedia = original;
   }
 });
+
+test("Hoje no formato antigo (sem seções nem semana) vira erro de carga, sem quebrar a tela", async () => {
+  // Um backend antigo no meio do deploy, ou o Hoje guardado pelo service worker antes dele.
+  server.use(http.get("/api/today", () => HttpResponse.json({ date: TODAY, items: [item()] })));
+  renderWithClient(<TodayScreen />);
+  expect(await screen.findByText("Não foi possível carregar o Hoje.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+});
+
+test("dia escolhido que não carrega mantém cabeçalho, faixa e Ir para hoje, com o erro embaixo", async () => {
+  let fail = true;
+  server.use(
+    http.get("/api/today", ({ request }) => {
+      if (new URL(request.url).searchParams.get("date") && fail) return HttpResponse.error();
+      return HttpResponse.json(dated(request, 0.5));
+    }),
+  );
+  const onDateChange = vi.fn();
+  renderWithClient(<TodayScreen date="2026-11-17" onDateChange={onDateChange} />);
+  expect(await screen.findByText("Não foi possível carregar o Hoje.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Terça, 17 de novembro" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Próxima semana" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "terça, 17: sem hábitos" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Ir para hoje" }));
+  expect(onDateChange).toHaveBeenLastCalledWith(TODAY);
+
+  fail = false;
+  await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+  expect(await screen.findByRole("button", { name: "Somar 250 ml em Água" })).toBeInTheDocument();
+  expect(screen.queryByText("Não foi possível carregar o Hoje.")).toBeNull();
+});
+

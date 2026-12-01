@@ -96,7 +96,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
             {typeLabel(habitType(habit))}
           </Badge>
           <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>
-          {habit.times.length > 0 && <Badge variant="outline">{timesLabel(habit.times)}</Badge>}
+          {(habit.times ?? []).length > 0 && <Badge variant="outline">{timesLabel(habit.times ?? [])}</Badge>}
         </div>
       </div>
       {/* Dois alvos de 44 px empilhados: a coluna avança sobre o respiro do bloco (-my-3, -mr-2) para não esticar a linha. */}

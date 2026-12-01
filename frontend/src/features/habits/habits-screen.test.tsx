@@ -26,6 +26,15 @@ test("os horários aparecem ao lado da frequência", async () => {
   expect(within(row).getByText("07:00 · 21:30")).toBeInTheDocument();
 });
 
+test("hábito sem o campo times (backend antigo) aparece sem quebrar", async () => {
+  const old: Partial<ReturnType<typeof yesNo>> = yesNo();
+  delete old.times;
+  server.use(http.get("/api/habits", () => HttpResponse.json([old])));
+  renderWithClient(<HabitsScreen />);
+  const [row] = await screen.findAllByRole("listitem");
+  expect(within(row).getByText("Sim/não")).toBeInTheDocument();
+});
+
 test("reordenar manda PUT order com a nova ordem", async () => {
   let body: unknown;
   server.use(

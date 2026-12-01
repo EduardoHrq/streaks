@@ -38,6 +38,15 @@ test("cabeçalho mostra os horários numa etiqueta", async () => {
   expect(await screen.findByText("10:00 · 22:00")).toBeInTheDocument();
 });
 
+test("hábito sem o campo times (backend antigo) abre sem quebrar", async () => {
+  const old: Partial<ReturnType<typeof habit>> = habit();
+  delete old.times;
+  api(item({ habit: old as ReturnType<typeof habit> }));
+  renderWithClient(<HabitDetail id="h-agua" />);
+  expect(await screen.findByRole("heading", { name: "Água" })).toBeInTheDocument();
+  expect(screen.getByText("Todo dia")).toBeInTheDocument();
+});
+
 test("bloco hoje desabilita + quando canIncrement é false", async () => {
   api(item({ canIncrement: false, cell: cell({ state: "DONE", value: 2000, laps: 1 }) }));
   renderWithClient(<HabitDetail id="h-agua" />);

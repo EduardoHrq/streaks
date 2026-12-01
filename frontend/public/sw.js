@@ -4,7 +4,8 @@
 // - Outras chamadas à API nunca são guardadas.
 const SHELL_CACHE = "streaks-shell-v1";
 const STATIC_CACHE = "streaks-static-v1";
-const TODAY_CACHE = "streaks-today";
+// O nome muda quando o formato do /today muda: o activate apaga o Hoje guardado no formato antigo.
+const TODAY_CACHE = "streaks-today-v2";
 const KEEP = [SHELL_CACHE, STATIC_CACHE, TODAY_CACHE];
 const SHELL = ["/", "/habito", "/habito/novo", "/habito/editar", "/habitos", "/ajustes", "/login", "/manifest.webmanifest", "/icons/icon-192.png"];
 

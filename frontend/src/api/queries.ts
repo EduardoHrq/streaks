@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { monthRange } from "@/shared/lib/dates";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, WeekStart, DayCellDto } from "@/api/types";
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -21,13 +21,25 @@ export const keys = {
 /** Prefixo de todas as consultas do Hoje, de qualquer data. */
 const TODAY_PREFIX = ["today"] as const;
 
+/**
+ * Busca o Hoje e recusa uma resposta sem agenda ou sem semana (um backend antigo no meio do deploy,
+ * ou o Hoje guardado sem rede antes dele): vira erro de carga, nunca uma tela quebrada.
+ */
+async function fetchToday(date?: string): Promise<TodayDto> {
+  const data = await api<TodayDto>(date ? `/today?date=${date}` : "/today");
+  if (!Array.isArray(data?.items) || !Array.isArray(data.sections) || !Array.isArray(data.weekSummary?.days)) {
+    throw new ApiError(0, "today.shape", undefined, "unexpected /today shape");
+  }
+  return data;
+}
+
 /** O Hoje de um dia; trocando de dia, mostra o anterior (`isPlaceholderData`) até o novo chegar. */
 export const useToday = (date?: string) =>
-  useQuery({ queryKey: keys.today(date), queryFn: () => api<TodayDto>(date ? `/today?date=${date}` : "/today"), placeholderData: keepPreviousData });
+  useQuery({ queryKey: keys.today(date), queryFn: () => fetchToday(date), placeholderData: keepPreviousData });
 
 /** A data de hoje segundo a API, se o /today sem data já está no cache; não busca nada. */
 export const useTodayDate = () =>
-  useQuery({ queryKey: keys.today(), queryFn: () => api<TodayDto>("/today"), enabled: false, select: (d) => d.date }).data;
+  useQuery({ queryKey: keys.today(), queryFn: () => fetchToday(), enabled: false, select: (d) => d.date }).data;
 
 /** As etapas marcadas de um hábito num dia, segundo o que o cache do Hoje tem agora (de qualquer consulta daquele dia). */
 export function cachedCheckedSteps(client: QueryClient, habitId: string, date: string): string[] | undefined {
@@ -186,8 +198,9 @@ export function useLogout() {
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
     onSettled: () => {
       client.clear();
-      // O último Hoje guardado para uso sem rede é dado pessoal: sai junto com a sessão.
-      if (typeof caches !== "undefined") void caches.delete("streaks-today");
+      // O último Hoje guardado para uso sem rede é dado pessoal: sai junto com a sessão
+      // (o nome atual do public/sw.js e o antigo, caso o service worker ainda não tenha trocado).
+      if (typeof caches !== "undefined") for (const name of ["streaks-today-v2", "streaks-today"]) void caches.delete(name);
     },
   });
 }

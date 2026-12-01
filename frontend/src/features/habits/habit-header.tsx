@@ -20,7 +20,7 @@ export function HabitHeader({ habit }: { habit: HabitDto }) {
                 {typeLabel(habitType(habit))}
               </Badge>
               <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>
-              {habit.times.length > 0 && <Badge variant="outline">{timesLabel(habit.times)}</Badge>}
+              {(habit.times ?? []).length > 0 && <Badge variant="outline">{timesLabel(habit.times ?? [])}</Badge>}
               {habit.category && <Badge variant="outline">{habit.category}</Badge>}
             </div>
           </div>
