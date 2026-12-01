@@ -14,6 +14,7 @@ import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.ScheduleUnit
 import app.streaks.domain.habit.Substep
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.HabitId
 import app.streaks.domain.shared.SubstepId
@@ -24,6 +25,7 @@ import jakarta.inject.Inject
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -87,6 +89,38 @@ class PersistenceTest {
         val again = habits.find(user.id, h.id)!!
         assertEquals("", again.description)
         assertEquals(false, again.allowExtra)
+    }
+
+    @Test
+    fun `grava e le horarios do habito e das etapas`() {
+        val user = newUser()
+        val h = newHabit(user).copy(times = listOf(TimeSlot(LocalTime.of(10, 0)), TimeSlot(LocalTime.of(22, 0), 30)))
+        habits.insert(h)
+        assertEquals(h.times, habits.find(user.id, h.id)!!.times)
+        val updated = habits.update(h.copy(times = listOf(TimeSlot(LocalTime.of(8, 0)))))
+        assertEquals(listOf(TimeSlot(LocalTime.of(8, 0))), habits.find(user.id, h.id)!!.times)
+        assertEquals(updated.times, habits.find(user.id, h.id)!!.times)
+
+        val c = newHabit(user, checklist = Checklist(listOf(
+            Substep(SubstepId("a"), "A", TimeSlot(LocalTime.of(10, 0), 15)),
+            Substep(SubstepId("b"), "B"),
+        ), null))
+        habits.insert(c)
+        val loaded = habits.find(user.id, c.id)!!
+        assertEquals(c, loaded)
+        assertEquals(TimeSlot(LocalTime.of(10, 0), 15), loaded.checklist!!.steps[0].time)
+        assertNull(loaded.checklist!!.steps[1].time)
+    }
+
+    @Test
+    fun `horarios de outro usuario nao vazam no list`() {
+        val a = newUser()
+        val b = newUser()
+        val ha = newHabit(a).also { habits.insert(it) }
+        val hb = newHabit(b).copy(times = listOf(TimeSlot(LocalTime.of(9, 30)))).also { habits.insert(it) }
+        assertEquals(listOf(ha.id), habits.list(a.id, true).map { it.id })
+        assertTrue(habits.list(a.id, true).single().times.isEmpty())
+        assertEquals(hb.times, habits.list(b.id, true).single().times)
     }
 
     @Test

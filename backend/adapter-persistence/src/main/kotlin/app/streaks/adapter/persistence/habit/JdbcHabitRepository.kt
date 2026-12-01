@@ -14,6 +14,7 @@ import app.streaks.domain.habit.GoalMode
 import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Substep
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.HabitId
 import app.streaks.domain.shared.SubstepId
@@ -24,6 +25,7 @@ import jakarta.transaction.Transactional
 import java.sql.ResultSet
 import java.sql.SQLTransientException
 import java.sql.Timestamp
+import java.time.LocalTime
 import java.util.UUID
 import javax.sql.DataSource
 import org.eclipse.microprofile.faulttolerance.Retry
@@ -84,6 +86,7 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
             throw DomainError.Conflict("habit was changed by someone else")
         }
         ds.update("DELETE FROM habit_substeps WHERE habit_id = ?", habit.id.value)
+        ds.update("DELETE FROM habit_times WHERE habit_id = ?", habit.id.value)
         ds.update("DELETE FROM habit_goal_history WHERE habit_id = ?", habit.id.value)
         writeChildren(habit)
         return habit.copy(version = habit.version + 1)
@@ -101,8 +104,14 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
 
     private fun writeChildren(habit: Habit) {
         ds.batch(
-            "INSERT INTO habit_substeps (habit_id, id, title, position) VALUES (?, ?, ?, ?)",
-            habit.checklist?.steps.orEmpty().mapIndexed { i, s -> listOf(habit.id.value, s.id.value, s.title, i) },
+            "INSERT INTO habit_substeps (habit_id, id, title, position, start_time, duration_minutes) VALUES (?, ?, ?, ?, ?, ?)",
+            habit.checklist?.steps.orEmpty().mapIndexed { i, s ->
+                listOf(habit.id.value, s.id.value, s.title, i, s.time?.start, s.time?.durationMinutes)
+            },
+        )
+        ds.batch(
+            "INSERT INTO habit_times (habit_id, position, start_time, duration_minutes) VALUES (?, ?, ?, ?)",
+            habit.times.sortedBy { it.start }.mapIndexed { i, t -> listOf(habit.id.value, i, t.start, t.durationMinutes) },
         )
         ds.batch(
             "INSERT INTO habit_goal_history (habit_id, valid_from, target, previous_target) VALUES (?, ?, ?, ?)",
@@ -115,10 +124,14 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         if (rows.isEmpty()) return emptyList()
         val ids = rows.map { it.id }.toTypedArray()
         val steps = ds.query(
-            "SELECT habit_id, id, title FROM habit_substeps WHERE habit_id = ANY(?::uuid[]) ORDER BY position",
+            "SELECT habit_id, id, title, start_time, duration_minutes FROM habit_substeps WHERE habit_id = ANY(?::uuid[]) ORDER BY position",
             ids.map { it.toString() }.toTypedArray(),
-        ) { rs -> rs.uuid("habit_id") to Substep(SubstepId(rs.getString("id")), rs.getString("title")) }
+        ) { rs -> rs.uuid("habit_id") to Substep(SubstepId(rs.getString("id")), rs.getString("title"), rs.slot()) }
             .groupBy({ it.first }, { it.second })
+        val times = ds.query(
+            "SELECT habit_id, start_time, duration_minutes FROM habit_times WHERE habit_id = ANY(?::uuid[]) ORDER BY position",
+            ids.map { it.toString() }.toTypedArray(),
+        ) { rs -> rs.uuid("habit_id") to rs.slot()!! }.groupBy({ it.first }, { it.second })
         val history = ds.query(
             "SELECT habit_id, valid_from, target, previous_target FROM habit_goal_history WHERE habit_id = ANY(?::uuid[]) ORDER BY valid_from",
             ids.map { it.toString() }.toTypedArray(),
@@ -129,7 +142,7 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
                 rs.getBigDecimal("previous_target").normalized(),
             )
         }.groupBy({ it.first }, { it.second })
-        return rows.map { it.toHabit(steps[it.id], history[it.id].orEmpty()) }
+        return rows.map { it.toHabit(steps[it.id], history[it.id].orEmpty(), times[it.id].orEmpty()) }
     }
 
     private inner class HabitRow(rs: ResultSet) {
@@ -155,13 +168,17 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
         val description: String = rs.getString("description")
         val allowExtra = rs.getBoolean("allow_extra")
 
-        fun toHabit(steps: List<Substep>?, history: List<GoalChange>) = Habit(
+        fun toHabit(steps: List<Substep>?, history: List<GoalChange>, times: List<TimeSlot>) = Habit(
             id = HabitId(id), userId = UserId(userId), name = name, icon = icon, color = color,
             category = category, kind = kind, schedule = schedule, goal = goal,
             checklist = steps?.let { Checklist(it, required) }, goalHistory = history, sortOrder = sortOrder,
             createdOn = createdOn, archivedAt = archivedAt, version = version,
-            description = description, allowExtra = allowExtra,
+            description = description, allowExtra = allowExtra, times = times,
         )
+    }
+
+    private fun ResultSet.slot(): TimeSlot? = getObject("start_time", LocalTime::class.java)?.let { start ->
+        TimeSlot(start, getInt("duration_minutes").takeUnless { wasNull() })
     }
 
     private fun readRow(rs: ResultSet) = HabitRow(rs)
