@@ -63,7 +63,8 @@ export function TodayScreen({ selectedId = null, disabled = false, date, onDateC
   const shown = loading ? (date ?? todayDate ?? data.date) : data.date;
   const isToday = shown === (todayDate ?? (date ? undefined : data.date));
   // Dia futuro: a agenda mostra o que vai estar devido, sem deixar marcar. Só compara datas `yyyy-mm-dd`.
-  const future = !!todayDate && shown > todayDate;
+  // Com um dia escolhido e "hoje" ainda desconhecido, espera saber antes de deixar marcar.
+  const future = todayDate ? shown > todayDate : date !== undefined;
 
   return (
     <section className="flex flex-col gap-2 px-4 pt-6 md:px-0">

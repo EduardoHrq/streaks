@@ -70,7 +70,7 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
         </span>
       </div>
       {stepId ? (
-        <StepTapButton item={item} stepId={stepId} done={row?.stepDone ?? false} date={date} disabled={disabled} />
+        <StepTapButton item={item} stepId={stepId} done={item.cell.checkedSteps.includes(stepId)} date={date} disabled={disabled} />
       ) : (
         <TapButton item={item} date={date} disabled={disabled} />
       )}

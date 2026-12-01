@@ -18,6 +18,7 @@ import { formatAmount, habitType } from "@/features/habits/habit-labels";
 import { ChecklistSheet } from "@/features/entries/checklist-sheet";
 import { ProgressRing } from "@/shared/components/progress-ring";
 import { useEntryActions } from "@/features/entries/use-entry-actions";
+import { useTodayDate } from "@/api/queries";
 import { habitInk, habitWash } from "@/shared/lib/colors";
 
 type Props = { item: TodayItemDto; date: string; disabled?: boolean };
@@ -37,6 +38,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
   const { habit, cell } = item;
   const type = habitType(habit);
   const actions = useEntryActions(habit.id, date);
+  const todayDate = useTodayDate();
   const disabled = disabledProp || actions.offline;
   const [stepsOpen, setStepsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -59,7 +61,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Registrar uma recaída hoje?</AlertDialogTitle>
+              <AlertDialogTitle>{todayDate && date !== todayDate ? "Registrar uma recaída neste dia?" : "Registrar uma recaída hoje?"}</AlertDialogTitle>
               <AlertDialogDescription>{`A sequência de ${item.currentStreak} dias volta a zero.`}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

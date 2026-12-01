@@ -79,6 +79,57 @@ test("hábito com dois horários aparece nas duas seções com o mesmo estado", 
   expect(within(night).getByRole("button", { name: "Desmarcar Ler 20 minutos" })).toBeInTheDocument();
 });
 
+test("toques rápidos em duas etapas do mesmo checklist não perdem o primeiro", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    http.get("/api/today", () => HttpResponse.json(agenda())),
+    http.put(`/api/habits/h-email/entries/${TODAY}`, async ({ request }) => {
+      const body = (await request.json()) as { steps: string[] };
+      bodies.push(body);
+      await delay(80);
+      return HttpResponse.json({ habitId: "h-email", cell: cell({ state: "PARTIAL", fraction: 0.5, checkedSteps: body.steps }), currentStreak: 12, canIncrement: false });
+    }),
+  );
+  renderWithClient(<TodayScreen />);
+  const morning = await screen.findByRole("list", { name: "10:00" });
+  const night = screen.getByRole("list", { name: "22:00" });
+  await userEvent.click(within(morning).getByRole("button", { name: "Desmarcar Olhar e-mail · Manhã" }));
+  await userEvent.click(within(night).getByRole("button", { name: "Marcar Olhar e-mail · Noite como feito" }));
+  await delay(200);
+  expect(bodies[0]).toEqual({ value: 0, steps: [] });
+  // O segundo toque, se passar, parte do que o primeiro deixou.
+  for (const body of bodies.slice(1)) expect(body).toEqual({ value: 0, steps: ["s2"] });
+  expect(bodies.length).toBeLessThanOrEqual(2);
+});
+
+test("a etapa mostra a resposta da API logo depois do PUT, antes de recarregar", async () => {
+  let gets = 0;
+  server.use(
+    http.get("/api/today", async () => {
+      if (gets++ > 0) await delay(3000);
+      return HttpResponse.json(agenda());
+    }),
+    http.put(`/api/habits/h-email/entries/${TODAY}`, () =>
+      HttpResponse.json({ habitId: "h-email", cell: cell({ state: "DONE", fraction: 1, checkedSteps: ["s1", "s2"] }), currentStreak: 12, canIncrement: false })),
+  );
+  renderWithClient(<TodayScreen />);
+  const night = await screen.findByRole("list", { name: "22:00" });
+  await userEvent.click(within(night).getByRole("button", { name: "Marcar Olhar e-mail · Noite como feito" }));
+  expect(await within(night).findByRole("button", { name: "Desmarcar Olhar e-mail · Noite" })).toHaveAttribute("data-tone", "filled");
+});
+
+test("dia escolhido antes de saber qual é hoje: botões desabilitados", async () => {
+  server.use(
+    http.get("/api/today", async ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date");
+      if (!date) await delay(3000);
+      return HttpResponse.json(agenda(date ?? TODAY));
+    }),
+  );
+  renderWithClient(<TodayScreen date={addDays(TODAY, 1)} />);
+  expect(await screen.findByRole("button", { name: "Somar 250 ml em Água" })).toBeDisabled();
+});
+
 test("dia futuro desabilita os botões", async () => {
   const future = addDays(TODAY, 1);
   server.use(http.get("/api/today", ({ request }) => HttpResponse.json(agenda(new URL(request.url).searchParams.get("date") ?? TODAY))));

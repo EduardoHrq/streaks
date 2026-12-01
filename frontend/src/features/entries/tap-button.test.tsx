@@ -4,7 +4,9 @@ import { delay, http, HttpResponse } from "msw";
 import { Toaster } from "@/shared/ui/sonner";
 import { server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
-import { avoid, cell, checklistHabit, item, TODAY, yesNo } from "@/test/fixtures";
+import { QueryClient } from "@tanstack/react-query";
+import { keys } from "@/api/queries";
+import { avoid, cell, checklistHabit, item, TODAY, today, yesNo } from "@/test/fixtures";
 import type { DayViewDto, TodayItemDto } from "@/api/types";
 import { TapButton } from "@/features/entries/tap-button";
 
@@ -153,4 +155,21 @@ test("sim-não pendente fica tingido, feito fica cheio", () => {
   probe.style.background = habit.color;
   expect(filled.style.background).toBe(probe.style.background);
   expect(filled.style.background).not.toContain("color-mix");
+});
+
+test("evitar num dia passado: a confirmação fala do dia, não de hoje", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  client.setQueryData(keys.today(), today([], TODAY));
+  const it = item({ habit: avoid(), currentStreak: 41, cell: cell({ date: "2026-11-17", state: "DONE" }) });
+  renderWithClient(<TapButton item={it} date="2026-11-17" />, client);
+  await userEvent.click(screen.getByRole("button", { name: "Recaí" }));
+  expect(await screen.findByText("Registrar uma recaída neste dia?")).toBeInTheDocument();
+});
+
+test("evitar hoje: a confirmação fala de hoje", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  client.setQueryData(keys.today(), today([], TODAY));
+  renderWithClient(<TapButton item={item({ habit: avoid(), cell: cell({ state: "DONE" }) })} date={TODAY} />, client);
+  await userEvent.click(screen.getByRole("button", { name: "Recaí" }));
+  expect(await screen.findByText("Registrar uma recaída hoje?")).toBeInTheDocument();
 });

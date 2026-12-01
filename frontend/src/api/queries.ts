@@ -25,6 +25,10 @@ const TODAY_PREFIX = ["today"] as const;
 export const useToday = (date?: string) =>
   useQuery({ queryKey: keys.today(date), queryFn: () => api<TodayDto>(date ? `/today?date=${date}` : "/today"), placeholderData: keepPreviousData });
 
+/** A data de hoje segundo a API, se o /today sem data já está no cache; não busca nada. */
+export const useTodayDate = () =>
+  useQuery({ queryKey: keys.today(), queryFn: () => api<TodayDto>("/today"), enabled: false, select: (d) => d.date }).data;
+
 /** As etapas marcadas de um hábito num dia, segundo o que o cache do Hoje tem agora (de qualquer consulta daquele dia). */
 export function cachedCheckedSteps(client: QueryClient, habitId: string, date: string): string[] | undefined {
   for (const [, data] of client.getQueriesData<TodayDto>({ queryKey: TODAY_PREFIX })) {
