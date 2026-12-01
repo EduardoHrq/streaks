@@ -26,4 +26,4 @@ resources:
 # publicação, junto com a do kustomization.yaml raiz.
 images:
   - name: streaks-backend
-    newTag: a61afff
+    newTag: abbf9c8
