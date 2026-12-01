@@ -31,6 +31,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -43,6 +44,7 @@ class PersistenceTest {
     @Inject lateinit var habits: HabitRepository
     @Inject lateinit var entries: EntryRepository
     @Inject lateinit var idempotency: IdempotencyStore
+    @Inject lateinit var dataSource: DataSource
 
     private fun d(iso: String) = LocalDate.parse(iso)
 
@@ -110,6 +112,24 @@ class PersistenceTest {
         assertEquals(c, loaded)
         assertEquals(TimeSlot(LocalTime.of(10, 0), 15), loaded.checklist!!.steps[0].time)
         assertNull(loaded.checklist!!.steps[1].time)
+    }
+
+    @Test
+    fun `checklist com sobra de horarios do habito carrega sem os horarios do habito`() {
+        // Um pod antigo pode regravar as etapas sem limpar habit_times: o hábito tem de continuar abrindo.
+        val user = newUser()
+        val c = newHabit(user, checklist = Checklist(listOf(Substep(SubstepId("a"), "A", TimeSlot(LocalTime.of(10, 0)))), null))
+        habits.insert(c)
+        val other = newHabit(user).also { habits.insert(it) }
+        dataSource.connection.use { conn ->
+            conn.prepareStatement("INSERT INTO habit_times (habit_id, position, start_time, duration_minutes) VALUES (?, 0, ?, NULL)").use { st ->
+                st.setObject(1, c.id.value)
+                st.setObject(2, LocalTime.of(22, 0))
+                st.executeUpdate()
+            }
+        }
+        assertEquals(c, habits.find(user.id, c.id))
+        assertEquals(setOf(c.id, other.id), habits.list(user.id, true).map { it.id }.toSet())
     }
 
     @Test

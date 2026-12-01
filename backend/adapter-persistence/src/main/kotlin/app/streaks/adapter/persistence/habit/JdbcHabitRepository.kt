@@ -142,7 +142,12 @@ class JdbcHabitRepository(private val ds: DataSource, mapper: ObjectMapper) : Ha
                 rs.getBigDecimal("previous_target").normalized(),
             )
         }.groupBy({ it.first }, { it.second })
-        return rows.map { it.toHabit(steps[it.id], history[it.id].orEmpty(), times[it.id].orEmpty()) }
+        // Com checklist, os horários moram nas etapas. Sobra em habit_times (um pod antigo que regravou as etapas
+        // sem limpá-la) é ignorada aqui, para o hábito continuar abrindo; o próximo update a apaga.
+        return rows.map { row ->
+            val habitTimes = if (steps.containsKey(row.id)) emptyList() else times[row.id].orEmpty()
+            row.toHabit(steps[row.id], history[row.id].orEmpty(), habitTimes)
+        }
     }
 
     private inner class HabitRow(rs: ResultSet) {
