@@ -12,10 +12,9 @@ import { useHabits, useReorder } from "@/api/queries";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { isBlockClick } from "@/shared/lib/block-click";
 import { withAlpha } from "@/shared/lib/colors";
 import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
-import { HabitIcon } from "@/features/habits/habit-icon";
+import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 
 /** Todos os hábitos, na ordem que vale para as listas. Reordena arrastando ou pelos botões de mover. */
 export function HabitsScreen() {
@@ -70,11 +69,12 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
   const router = useRouter();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: habit.id });
   return (
-    <li
+    <HabitBlock
       ref={setNodeRef}
+      color={habit.color}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      onClick={(e) => isBlockClick(e) && router.push(`/habito?id=${habit.id}`)}
-      className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 ${isDragging ? "opacity-70" : ""}`}
+      onOpen={() => router.push(`/habito?id=${habit.id}`)}
+      className={`flex items-center gap-3 py-3 pr-3 ${isDragging ? "opacity-70" : ""}`}
     >
       <button
         ref={setActivatorNodeRef}
@@ -86,9 +86,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
       >
         <GripVertical className="size-5" aria-hidden />
       </button>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg" style={{ background: habit.color }}>
-        <HabitIcon name={habit.icon} className="size-5 text-[color:var(--on-habit)]" aria-hidden />
-      </span>
+      <HabitIconTile icon={habit.icon} color={habit.color} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link href={`/habito?id=${habit.id}`} className="truncate font-semibold hover:underline">
           {habit.name}
@@ -108,6 +106,6 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
           <ChevronDown />
         </Button>
       </div>
-    </li>
+    </HabitBlock>
   );
 }
