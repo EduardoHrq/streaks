@@ -73,3 +73,10 @@ test("checklist começa exigindo todas as etapas e acompanha as novas", async ()
   await userEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
   expect(screen.getByText("2 de 4")).toBeInTheDocument();
 });
+
+test("amostras de cor têm alvo de toque de 44×44 px", () => {
+  renderWithClient(<HabitForm onDone={vi.fn()} />);
+  for (const name of ["azul", "vermelho"]) {
+    expect(screen.getByRole("button", { name: `Cor ${name}` })).toHaveClass("size-11");
+  }
+});

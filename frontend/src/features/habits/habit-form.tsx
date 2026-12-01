@@ -332,8 +332,8 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2 text-sm font-semibold">Cor e ícone</legend>
-        {/* Área de toque de 44 px de altura; a amostra visível continua com 36 px. */}
-        <div className="grid grid-cols-[repeat(8,minmax(0,2.75rem))] gap-1">
+        {/* Área de toque de 44×44 px (a amostra visível tem 36 px): 4 por linha no celular, 8 a partir do sm. */}
+        <div data-slot="swatches" className="grid w-fit grid-cols-[repeat(4,2.75rem)] gap-2 sm:grid-cols-[repeat(8,2.75rem)]">
           {HABIT_COLORS.map((c) => (
             <button
               key={c.hex}
@@ -341,7 +341,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               aria-label={`Cor ${c.name}`}
               aria-pressed={form.color === c.hex}
               onClick={() => set({ color: c.hex })}
-              className="flex h-11 items-center justify-center rounded-xl"
+              className="flex size-11 items-center justify-center rounded-xl"
             >
               <span
                 aria-hidden

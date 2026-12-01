@@ -42,3 +42,10 @@ test("tocar no bloco abre o detalhe; mover não", async () => {
   await userEvent.click(within(rows[0]).getByRole("button", { name: "Mover Água para baixo" }));
   expect(nav.push).not.toHaveBeenCalled();
 });
+
+test("botões de mover têm alvo de toque de 44 px", async () => {
+  server.use(http.get("/api/habits", () => HttpResponse.json(list)));
+  renderWithClient(<HabitsScreen />);
+  expect(await screen.findByRole("button", { name: "Mover Água para baixo" })).toHaveClass("size-11");
+  expect(screen.getByRole("button", { name: "Mover Água para cima" })).toHaveClass("size-11");
+});

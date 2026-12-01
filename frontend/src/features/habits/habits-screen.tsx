@@ -98,11 +98,12 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
           <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>
         </div>
       </div>
-      <div className="flex flex-col">
-        <Button variant="ghost" size="icon" className="size-8" aria-label={`Mover ${habit.name} para cima`} disabled={first} onClick={onUp}>
+      {/* Dois alvos de 44 px empilhados: a coluna avança sobre o respiro do bloco (-my-3, -mr-2) para não esticar a linha. */}
+      <div className="-my-3 -mr-2 flex flex-col">
+        <Button variant="ghost" size="icon" className="size-11" aria-label={`Mover ${habit.name} para cima`} disabled={first} onClick={onUp}>
           <ChevronUp />
         </Button>
-        <Button variant="ghost" size="icon" className="size-8" aria-label={`Mover ${habit.name} para baixo`} disabled={last} onClick={onDown}>
+        <Button variant="ghost" size="icon" className="size-11" aria-label={`Mover ${habit.name} para baixo`} disabled={last} onClick={onDown}>
           <ChevronDown />
         </Button>
       </div>
