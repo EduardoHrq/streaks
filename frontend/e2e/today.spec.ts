@@ -30,7 +30,7 @@ test("quantidade: somar duas vezes e corrigir ontem", async ({ page }) => {
     await dialog.getByLabel("Cada toque soma").fill("250");
   });
 
-  const row = page.getByRole("list", { name: "Hábitos de hoje" }).getByRole("listitem").filter({ hasText: name });
+  const row = page.getByRole("list", { name: "A qualquer momento" }).getByRole("listitem").filter({ hasText: name });
   const plus = row.getByRole("button", { name: `Somar 250 ml em ${name}` });
   await plus.click();
   await expect(row.getByText("250 / 2.000 ml")).toBeVisible();
@@ -63,7 +63,7 @@ test("sim/não: marcar e desmarcar", async ({ page }) => {
     await dialog.getByRole("button", { name: /Sim\/não/ }).click();
     await dialog.getByLabel("Nome").fill(name);
   });
-  const row = page.getByRole("list", { name: "Hábitos de hoje" }).getByRole("listitem").filter({ hasText: name });
+  const row = page.getByRole("list", { name: "A qualquer momento" }).getByRole("listitem").filter({ hasText: name });
   await row.getByRole("button", { name: `Marcar ${name} como feito` }).click();
   await expect(row.getByText("Feito")).toBeVisible();
   await row.getByRole("button", { name: `Desmarcar ${name}` }).click();

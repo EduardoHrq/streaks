@@ -1,12 +1,14 @@
 "use client";
 
 import { Flame } from "lucide-react";
-import type { DayCellDto, TodayItemDto } from "@/api/types";
+import type { AgendaRowDto, DayCellDto, TodayItemDto } from "@/api/types";
 import { amountLabel } from "@/features/habits/habit-labels";
 import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 import { DayChip } from "@/features/calendar/day-chip";
+import { StepTapButton } from "@/features/entries/step-tap-button";
 import { TapButton } from "@/features/entries/tap-button";
 import { habitInk } from "@/shared/lib/colors";
+import { formatDuration } from "@/shared/lib/dates";
 
 type Props = {
   item: TodayItemDto;
@@ -17,11 +19,17 @@ type Props = {
   disabled?: boolean;
   /** Posição na lista, para a entrada em cascata. */
   index?: number;
+  /** A linha da agenda: com `stepId`, é uma etapa do checklist; com `durationMinutes`, mostra até quando vai. */
+  row?: AgendaRowDto;
 };
 
 /** Uma linha do Hoje: nome, sequência, os 7 dias, o texto do dia e o botão de toque. */
-export function TodayRow({ item, date, onOpen, onDayClick, selected = false, disabled = false, index = 0 }: Props) {
+export function TodayRow({ item, date, onOpen, onDayClick, selected = false, disabled = false, index = 0, row }: Props) {
   const { habit } = item;
+  const stepId = row?.stepId ?? null;
+  const step = stepId ? habit.checklist?.steps.find((s) => s.id === stepId) : undefined;
+  const name = step ? `${habit.name} · ${step.title}` : habit.name;
+  const until = row?.durationMinutes != null && row.end ? `até ${row.end} · ${formatDuration(row.durationMinutes)}` : null;
   return (
     <HabitBlock
       color={habit.color}
@@ -35,7 +43,7 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline gap-2">
           <button type="button" onClick={() => onOpen(habit.id)} className="truncate text-left text-base font-semibold hover:underline">
-            {habit.name}
+            {name}
           </button>
           <span className="flex items-center gap-0.5 text-[13px] font-semibold text-muted-foreground" aria-label={`Sequência de ${item.currentStreak} dias`}>
             <Flame className="size-3.5" style={{ color: habitInk(habit.color) }} aria-hidden />
@@ -56,9 +64,16 @@ export function TodayRow({ item, date, onOpen, onDayClick, selected = false, dis
             />
           ))}
         </div>
-        <span key={amountLabel(item)} className="text-[13px] text-muted-foreground animate-in fade-in duration-300">{amountLabel(item)}</span>
+        <span key={amountLabel(item)} className="text-[13px] text-muted-foreground animate-in fade-in duration-300">
+          {amountLabel(item)}
+          {until && <span className="whitespace-nowrap">{" · "}<span>{until}</span></span>}
+        </span>
       </div>
-      <TapButton item={item} date={date} disabled={disabled} />
+      {stepId ? (
+        <StepTapButton item={item} stepId={stepId} done={row?.stepDone ?? false} date={date} disabled={disabled} />
+      ) : (
+        <TapButton item={item} date={date} disabled={disabled} />
+      )}
     </HabitBlock>
   );
 }

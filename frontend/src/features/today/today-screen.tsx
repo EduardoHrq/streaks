@@ -8,11 +8,11 @@ import type { DayCellDto, TodayItemDto } from "@/api/types";
 import { useToday } from "@/api/queries";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { addDays } from "@/shared/lib/dates";
+import { addDays, formatLongDate } from "@/shared/lib/dates";
 import { WIDE } from "@/shared/lib/use-media";
 import { DaySheet } from "@/features/entries/day-sheet";
 import { AgendaHeader } from "@/features/today/agenda-header";
-import { TodayRow } from "@/features/today/today-row";
+import { AgendaSections } from "@/features/today/agenda-sections";
 import { WeekStrip } from "@/features/today/week-strip";
 
 type Props = {
@@ -23,10 +23,10 @@ type Props = {
   onDateChange?: (d: string) => void;
 };
 
-/** A tela Hoje de qualquer dia: cabeçalho com a semana, a faixa dos 7 dias e os hábitos do dia escolhido. */
+/** A tela Hoje de qualquer dia: cabeçalho com a semana, a faixa dos 7 dias e a agenda do dia escolhido. */
 export function TodayScreen({ selectedId = null, disabled = false, date, onDateChange }: Props) {
   const router = useRouter();
-  const { data, isPending, isError, refetch } = useToday(date);
+  const { data, isPending, isError, isPlaceholderData, refetch } = useToday(date);
   // "Hoje" vem da API (o /today sem data), nunca do relógio do aparelho. Sem `date`, é a mesma consulta.
   const todayDate = useToday().data?.date;
   const [fixing, setFixing] = useState<{ item: TodayItemDto; cell: DayCellDto } | null>(null);
@@ -58,18 +58,19 @@ export function TodayScreen({ selectedId = null, disabled = false, date, onDateC
     );
   }
 
-  const due = data.items.filter((i) => i.due);
-  const later = data.items.filter((i) => !i.due);
-  const row = (it: TodayItemDto, index: number) => (
-    <TodayRow key={it.habit.id} index={index} item={it} date={data.date} onOpen={open} onDayClick={(item, cell) => setFixing({ item, cell })} selected={it.habit.id === selectedId} disabled={disabled} />
-  );
+  // Enquanto o dia escolhido carrega, o anterior continua na tela (cabeçalho e faixa já no dia novo), com as linhas esperando.
+  const loading = isPlaceholderData;
+  const shown = loading ? (date ?? todayDate ?? data.date) : data.date;
+  const isToday = shown === (todayDate ?? (date ? undefined : data.date));
+  // Dia futuro: a agenda mostra o que vai estar devido, sem deixar marcar. Só compara datas `yyyy-mm-dd`.
+  const future = !!todayDate && shown > todayDate;
 
   return (
     <section className="flex flex-col gap-2 px-4 pt-6 md:px-0">
       <div className="flex items-center justify-between gap-3 px-1">
-        <h1 className="text-3xl font-extrabold tracking-tight">Hoje</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{isToday ? "Hoje" : formatLongDate(shown)}</h1>
         <div className="flex items-center gap-2">
-          {todayDate && data.date !== todayDate && (
+          {todayDate && shown !== todayDate && (
             <Button variant="outline" className="h-11 rounded-full" onClick={() => go(todayDate)}>
               Ir para hoje
             </Button>
@@ -81,9 +82,9 @@ export function TodayScreen({ selectedId = null, disabled = false, date, onDateC
           </Button>
         </div>
       </div>
-      <AgendaHeader date={data.date} weekProgress={data.weekSummary.progress} onPrevWeek={() => go(addDays(data.date, -7))} onNextWeek={() => go(addDays(data.date, 7))} />
+      <AgendaHeader date={isToday ? shown : null} weekProgress={data.weekSummary.progress} onPrevWeek={() => go(addDays(shown, -7))} onNextWeek={() => go(addDays(shown, 7))} />
       <div className="pb-2">
-        <WeekStrip summary={data.weekSummary} selected={data.date} today={todayDate ?? ""} onSelect={go} />
+        <WeekStrip summary={data.weekSummary} selected={shown} today={todayDate ?? ""} onSelect={go} />
       </div>
 
       {data.items.length === 0 ? (
@@ -94,19 +95,16 @@ export function TodayScreen({ selectedId = null, disabled = false, date, onDateC
           </Button>
         </div>
       ) : (
-        <>
-          <ul aria-label="Hábitos de hoje" className="flex flex-col gap-2">
-            {due.map(row)}
-          </ul>
-          {later.length > 0 && (
-            <>
-              <h2 className="mt-4 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Fora de hoje</h2>
-              <ul aria-label="Fora de hoje" className="flex flex-col gap-2">
-                {later.map(row)}
-              </ul>
-            </>
-          )}
-        </>
+        <div role="region" aria-label="Agenda do dia" aria-busy={loading} className="flex flex-col gap-2">
+          <AgendaSections
+            data={data}
+            date={data.date}
+            onOpen={open}
+            onDayClick={(item, cell) => setFixing({ item, cell })}
+            selectedId={selectedId}
+            disabled={disabled || loading || future}
+          />
+        </div>
       )}
       {fixing && (
         <DaySheet habit={fixing.item.habit} cell={fixing.cell} open disabled={disabled} onOpenChange={(o) => !o && setFixing(null)} />

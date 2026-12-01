@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { monthRange } from "@/shared/lib/dates";
 import { api } from "@/api/client";
 import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, WeekStart, DayCellDto } from "@/api/types";
@@ -21,8 +21,19 @@ export const keys = {
 /** Prefixo de todas as consultas do Hoje, de qualquer data. */
 const TODAY_PREFIX = ["today"] as const;
 
+/** O Hoje de um dia; trocando de dia, mostra o anterior (`isPlaceholderData`) até o novo chegar. */
 export const useToday = (date?: string) =>
-  useQuery({ queryKey: keys.today(date), queryFn: () => api<TodayDto>(date ? `/today?date=${date}` : "/today") });
+  useQuery({ queryKey: keys.today(date), queryFn: () => api<TodayDto>(date ? `/today?date=${date}` : "/today"), placeholderData: keepPreviousData });
+
+/** As etapas marcadas de um hábito num dia, segundo o que o cache do Hoje tem agora (de qualquer consulta daquele dia). */
+export function cachedCheckedSteps(client: QueryClient, habitId: string, date: string): string[] | undefined {
+  for (const [, data] of client.getQueriesData<TodayDto>({ queryKey: TODAY_PREFIX })) {
+    if (data?.date !== date) continue;
+    const found = data.items.find((it) => it.habit.id === habitId);
+    if (found) return found.cell.checkedSteps;
+  }
+  return undefined;
+}
 
 export const useHabits = () => useQuery({ queryKey: keys.habits, queryFn: () => api<HabitDto[]>("/habits") });
 

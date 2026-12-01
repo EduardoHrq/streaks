@@ -1,23 +1,137 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { nav } from "@/test/navigation";
 import { server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
-import { cell, habit, item, today, TODAY, yesNo } from "@/test/fixtures";
-import type { TodayDto } from "@/api/types";
+import { avoid, cell, checklistHabit, habit, item, today, TODAY, yesNo } from "@/test/fixtures";
+import type { AgendaRowDto, TodayDto } from "@/api/types";
 import { TodayScreen } from "@/features/today/today-screen";
 import { addDays } from "@/shared/lib/dates";
 
-test("cabeçalho com a data da API e seção Fora de hoje", async () => {
-  const later = item({ habit: habit({ id: "h-academia", name: "Academia", kind: "POSITIVE", goal: { target: 1, unit: "", increment: 1, mode: "REACH" }, schedule: { type: "TIMES_PER_WEEK", times: 3 } }), due: false });
-  server.use(http.get("/api/today", () => HttpResponse.json(today([item(), item({ habit: yesNo() }), later]))));
+const row = (habitId: string, over: Partial<AgendaRowDto> = {}): AgendaRowDto => ({
+  habitId, stepId: null, start: null, durationMinutes: null, end: null, stepDone: null, ...over,
+});
+const academia = item({ habit: habit({ id: "h-academia", name: "Academia", kind: "POSITIVE", goal: { target: 1, unit: "", increment: 1, mode: "REACH" }, schedule: { type: "TIMES_PER_WEEK", times: 3 } }), due: false });
+const ler = item({ habit: yesNo({ times: [{ start: "10:00", durationMinutes: 30 }, { start: "22:00", durationMinutes: null }] }) });
+const email = item({
+  habit: checklistHabit({
+    id: "h-email",
+    name: "Olhar e-mail",
+    checklist: { steps: [{ id: "s1", title: "Manhã", time: { start: "10:00", durationMinutes: null } }, { id: "s2", title: "Noite", time: { start: "22:00", durationMinutes: null } }], required: null },
+  }),
+  cell: cell({ state: "PARTIAL", fraction: 0.5, checkedSteps: ["s1"] }),
+});
+const fumar = item({ habit: avoid() });
+
+/** A agenda como a API manda: a ordem das seções e das linhas é dela. */
+function agenda(date = TODAY, lerDone = false): TodayDto {
+  const lerItem = lerDone ? { ...ler, cell: cell({ date, state: "DONE", value: 1, laps: 1 }) } : { ...ler, cell: { ...ler.cell, date } };
+  return {
+    ...today([item(), lerItem, email, fumar, academia], date),
+    sections: [
+      { kind: "ANYTIME", start: null, rows: [row("h-agua"), row("h-fumar")] },
+      { kind: "TIMED", start: "10:00", rows: [row("h-ler", { start: "10:00", durationMinutes: 30, end: "10:30" }), row("h-email", { stepId: "s1", start: "10:00", stepDone: true })] },
+      { kind: "TIMED", start: "22:00", rows: [row("h-ler", { start: "22:00" }), row("h-email", { stepId: "s2", start: "22:00", stepDone: false })] },
+      { kind: "OFF_DAY", start: null, rows: [row("h-academia")] },
+    ],
+  };
+}
+
+test("seções na ordem que a API mandou", async () => {
+  server.use(http.get("/api/today", () => HttpResponse.json(agenda())));
   renderWithClient(<TodayScreen />);
-  expect(await screen.findByText("Sexta, 20 de novembro")).toBeInTheDocument();
-  const due = screen.getByRole("list", { name: "Hábitos de hoje" });
-  expect(within(due).getAllByRole("listitem")).toHaveLength(2);
-  const notDue = screen.getByRole("list", { name: "Fora de hoje" });
-  expect(within(notDue).getByText("Academia")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Hoje" })).toBeInTheDocument();
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["A qualquer momento", "10:00", "22:00"]);
+  const off = screen.getByText("Fora do dia").closest("details");
+  expect(off).not.toBeNull();
+  expect(off).not.toHaveAttribute("open");
+  expect(within(off as HTMLElement).getByText("Academia")).toBeInTheDocument();
+
+  const morning = screen.getByRole("list", { name: "10:00" });
+  expect(within(morning).getByText("até 10:30 · 30 min")).toBeInTheDocument();
+  expect(within(morning).getByText("Olhar e-mail · Manhã")).toBeInTheDocument();
+  expect(within(morning).getByText("1 de 2 etapas")).toBeInTheDocument();
+  expect(within(morning).getByRole("button", { name: "Desmarcar Olhar e-mail · Manhã" })).toHaveAttribute("data-tone", "filled");
+  const night = screen.getByRole("list", { name: "22:00" });
+  expect(within(night).getByRole("button", { name: "Marcar Olhar e-mail · Noite como feito" })).toHaveAttribute("data-tone", "tinted");
+  expect(within(night).queryByText(/^até /)).toBeNull();
+});
+
+test("hábito com dois horários aparece nas duas seções com o mesmo estado", async () => {
+  let state = agenda();
+  let body: unknown;
+  server.use(
+    http.get("/api/today", () => HttpResponse.json(state)),
+    http.put(`/api/habits/h-ler/entries/${TODAY}`, async ({ request }) => {
+      body = await request.json();
+      state = agenda(TODAY, true);
+      return HttpResponse.json({ habitId: "h-ler", cell: cell({ state: "DONE", value: 1, laps: 1 }), currentStreak: 13, canIncrement: false });
+    }),
+  );
+  renderWithClient(<TodayScreen />);
+  const morning = await screen.findByRole("list", { name: "10:00" });
+  const night = screen.getByRole("list", { name: "22:00" });
+  await userEvent.click(within(night).getByRole("button", { name: "Marcar Ler 20 minutos como feito" }));
+  await vi.waitFor(() => expect(body).toEqual({ value: 1, steps: [] }));
+  expect(await within(morning).findByRole("button", { name: "Desmarcar Ler 20 minutos" })).toBeInTheDocument();
+  expect(within(night).getByRole("button", { name: "Desmarcar Ler 20 minutos" })).toBeInTheDocument();
+});
+
+test("dia futuro desabilita os botões", async () => {
+  const future = addDays(TODAY, 1);
+  server.use(http.get("/api/today", ({ request }) => HttpResponse.json(agenda(new URL(request.url).searchParams.get("date") ?? TODAY))));
+  renderWithClient(<TodayScreen date={future} />);
+  expect(await screen.findByRole("heading", { level: 1, name: "Sábado, 21 de novembro" })).toBeInTheDocument();
+  // Espera o "hoje" da API chegar (o botão Ir para hoje depende dele).
+  await screen.findByRole("button", { name: "Ir para hoje" });
+  for (const name of ["Somar 250 ml em Água", "Recaí", "Desmarcar Olhar e-mail · Manhã", "Marcar Olhar e-mail · Noite como feito", "Marcar Academia como feito"]) {
+    for (const button of screen.getAllByRole("button", { name, hidden: true })) expect(button).toBeDisabled();
+  }
+  for (const button of screen.getAllByRole("button", { name: "Marcar Ler 20 minutos como feito" })) expect(button).toBeDisabled();
+});
+
+test("num dia passado, o botão age naquele dia", async () => {
+  const past = "2026-11-17";
+  let body: unknown;
+  server.use(
+    http.get("/api/today", ({ request }) => HttpResponse.json(agenda(new URL(request.url).searchParams.get("date") ?? TODAY))),
+    http.put(`/api/habits/h-ler/entries/${past}`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ habitId: "h-ler", cell: cell({ date: past, state: "DONE", value: 1, laps: 1 }), currentStreak: 12, canIncrement: false });
+    }),
+  );
+  renderWithClient(<TodayScreen date={past} />);
+  const morning = await screen.findByRole("list", { name: "10:00" });
+  await screen.findByRole("button", { name: "Ir para hoje" });
+  await userEvent.click(within(morning).getByRole("button", { name: "Marcar Ler 20 minutos como feito" }));
+  await vi.waitFor(() => expect(body).toEqual({ value: 1, steps: [] }));
+});
+
+test("trocando de dia, cabeçalho e faixa ficam e as linhas esperam", async () => {
+  server.use(
+    http.get("/api/today", async ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date");
+      if (date === "2026-11-16") await delay(100);
+      return HttpResponse.json(dated(request, 0.5));
+    }),
+  );
+  const { client, rerender } = renderWithClient(<TodayScreen date="2026-11-17" />);
+  expect(await screen.findByRole("heading", { level: 1, name: "Terça, 17 de novembro" })).toBeInTheDocument();
+  rerender(
+    <QueryClientProvider client={client}>
+      <TodayScreen date="2026-11-16" />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole("heading", { level: 1, name: "Segunda, 16 de novembro" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Próxima semana" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "segunda, 16: sem hábitos" })).toHaveAttribute("aria-pressed", "true");
+  const busy = screen.getByRole("region", { name: "Agenda do dia" });
+  expect(busy).toHaveAttribute("aria-busy", "true");
+  expect(within(busy).getByRole("button", { name: "Somar 250 ml em Água" })).toBeDisabled();
+  await vi.waitFor(() => expect(screen.getByRole("region", { name: "Agenda do dia" })).toHaveAttribute("aria-busy", "false"));
+  expect(screen.getByRole("button", { name: "Somar 250 ml em Água" })).toBeEnabled();
 });
 
 test("linha mostra o DayViewDto devolvido sem recalcular", async () => {
@@ -86,6 +200,7 @@ test("sem progresso na semana o anel fica sem número", async () => {
   server.use(http.get("/api/today", ({ request }) => HttpResponse.json(dated(request, null))));
   renderWithClient(<TodayScreen />);
   await screen.findByText("Sexta, 20 de novembro");
+  expect(screen.getByRole("heading", { level: 1, name: "Hoje" })).toBeInTheDocument();
   expect(screen.queryByText(/^\d+%$/)).toBeNull();
 });
 
@@ -109,7 +224,7 @@ test("com data escolhida, busca o Hoje daquele dia e marca hoje na faixa", async
   );
   const onDateChange = vi.fn();
   renderWithClient(<TodayScreen date="2026-11-17" onDateChange={onDateChange} />);
-  expect(await screen.findByText("Terça, 17 de novembro")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Terça, 17 de novembro" })).toBeInTheDocument();
   expect(asked).toContain("2026-11-17");
   expect(await screen.findByRole("button", { name: "sexta, 20: sem hábitos" })).toHaveAttribute("aria-current", "date");
   expect(screen.getByRole("button", { name: "terça, 17: sem hábitos" })).toHaveAttribute("aria-pressed", "true");

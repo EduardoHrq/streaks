@@ -3,9 +3,15 @@ import { ProgressRing } from "@/shared/components/progress-ring";
 import { Button } from "@/shared/ui/button";
 import { formatLongDate } from "@/shared/lib/dates";
 
-type Props = { date: string; weekProgress: number | null; onPrevWeek: () => void; onNextWeek: () => void };
+type Props = {
+  /** A data por extenso ao lado das setas; `null` quando o título da tela já é a data. */
+  date: string | null;
+  weekProgress: number | null;
+  onPrevWeek: () => void;
+  onNextWeek: () => void;
+};
 
-/** A data escolhida por extenso, as setas de semana e o anel com o progresso da semana. */
+/** A data escolhida por extenso (quando é hoje), as setas de semana e o anel com o progresso da semana. */
 export function AgendaHeader({ date, weekProgress, onPrevWeek, onNextWeek }: Props) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -13,7 +19,7 @@ export function AgendaHeader({ date, weekProgress, onPrevWeek, onNextWeek }: Pro
         <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Semana anterior" onClick={onPrevWeek}>
           <ChevronLeft />
         </Button>
-        <span className="truncate text-sm font-medium text-muted-foreground">{formatLongDate(date)}</span>
+        {date && <span className="truncate text-sm font-medium text-muted-foreground">{formatLongDate(date)}</span>}
         <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label="Próxima semana" onClick={onNextWeek}>
           <ChevronRight />
         </Button>
