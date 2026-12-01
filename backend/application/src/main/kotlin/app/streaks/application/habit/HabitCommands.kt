@@ -28,6 +28,7 @@ class CreateHabit(private val habits: HabitRepository, private val clock: Clock)
             createdOn = user.today(clock),
             description = cmd.description,
             allowExtra = cmd.allowExtra,
+            times = cmd.times,
         )
         habits.insert(habit)
         return habit
@@ -54,6 +55,7 @@ class UpdateHabit(private val habits: HabitRepository, private val clock: Clock)
             version = version,
             description = cmd.description.trim(),
             allowExtra = cmd.allowExtra,
+            times = cmd.times.sortedBy { it.start },
         )
         if (!negative && cmd.goal.target.compareTo(currentTarget) != 0) {
             next = next.changeTarget(cmd.goal.target, today)

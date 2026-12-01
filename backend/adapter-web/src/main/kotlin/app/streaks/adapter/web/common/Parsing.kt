@@ -4,6 +4,7 @@ import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.ErrorCode
 import app.streaks.domain.shared.HabitId
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeParseException
 import java.util.UUID
 
@@ -16,3 +17,11 @@ internal fun parseHabitId(raw: String): HabitId =
 internal fun parseDate(field: String, raw: String?): LocalDate =
     try { LocalDate.parse(raw ?: throw DomainError.Invalid(field, ErrorCode.REQUEST_REQUIRED, "required")) }
     catch (e: DateTimeParseException) { throw DomainError.Invalid(field, ErrorCode.REQUEST_DATE_FORMAT, "expected yyyy-MM-dd") }
+
+private val TIME_RAW = Regex("""^\d{2}:\d{2}$""")
+
+internal fun parseTime(field: String, raw: String): LocalTime =
+    try {
+        if (!TIME_RAW.matches(raw)) throw DateTimeParseException("bad time", raw, 0)
+        LocalTime.parse(raw)
+    } catch (e: DateTimeParseException) { throw DomainError.Invalid(field, ErrorCode.REQUEST_TIME_FORMAT, "expected HH:mm") }

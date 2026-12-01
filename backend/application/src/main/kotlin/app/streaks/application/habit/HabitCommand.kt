@@ -5,13 +5,14 @@ import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.Substep
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.ErrorCode
 import app.streaks.domain.shared.SubstepId
 import java.util.UUID
 
 /** Uma etapa como chega do formulário: com [id] é uma etapa existente (talvez renomeada), sem [id] é nova. */
-data class StepInput(val id: String?, val title: String)
+data class StepInput(val id: String?, val title: String, val time: TimeSlot? = null)
 
 data class HabitCommand(
     val name: String,
@@ -25,6 +26,7 @@ data class HabitCommand(
     val checklistRequired: Int?,
     val description: String = "",
     val allowExtra: Boolean = false,
+    val times: List<TimeSlot> = emptyList(),
 ) {
     /** Monta o checklist mantendo a identidade das etapas que vêm com id, para o histórico continuar valendo. */
     internal fun checklist(previous: Checklist? = null): Checklist? {
@@ -35,7 +37,7 @@ data class HabitCommand(
                 val id = step.id?.also {
                     if (it !in known) throw DomainError.Invalid("checklist.steps", ErrorCode.CHECKLIST_STEPS_UNKNOWN_ID, "unknown step id")
                 } ?: UUID.randomUUID().toString()
-                Substep(SubstepId(id), step.title.trim())
+                Substep(SubstepId(id), step.title.trim(), step.time)
             },
             checklistRequired,
         )

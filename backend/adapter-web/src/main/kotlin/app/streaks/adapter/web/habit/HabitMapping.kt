@@ -1,6 +1,7 @@
 package app.streaks.adapter.web.habit
 
 import app.streaks.adapter.web.common.enumOf
+import app.streaks.adapter.web.common.parseTime
 import app.streaks.adapter.web.entry.toDto
 import app.streaks.adapter.web.today.toDto
 import app.streaks.adapter.web.user.toDto
@@ -12,9 +13,11 @@ import app.streaks.domain.habit.Habit
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
 import app.streaks.domain.habit.ScheduleUnit
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.ErrorCode
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.UUID
 
@@ -58,10 +61,11 @@ fun HabitRequest.toCommand(): HabitCommand {
         kind = kind,
         schedule = schedule.toDomain(),
         goal = goal,
-        checklistSteps = checklist?.steps?.map { StepInput(it.id, it.title) },
+        checklistSteps = checklist?.steps?.mapIndexed { i, s -> StepInput(s.id, s.title, s.time?.toDomain("checklist.steps[$i].time.start")) },
         checklistRequired = checklist?.required,
         description = description,
         allowExtra = allowExtra,
+        times = times.mapIndexed { i, t -> t.toDomain("times[$i].start") },
     )
 }
 
@@ -74,10 +78,17 @@ fun Habit.toDto() = HabitDto(
     kind = kind.name,
     schedule = schedule.toDto(),
     goal = GoalDto(goal.target, goal.unit, goal.increment, goal.mode.name),
-    checklist = checklist?.let { c -> ChecklistDto(c.steps.map { StepDto(it.id.value, it.title) }, c.required) },
+    checklist = checklist?.let { c -> ChecklistDto(c.steps.map { StepDto(it.id.value, it.title, it.time?.toDto()) }, c.required) },
     sortOrder = sortOrder,
     version = version,
     archived = archivedAt != null,
     description = description,
     allowExtra = allowExtra,
+    times = times.map { it.toDto() },
 )
+
+private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun TimeSlotDto.toDomain(startField: String): TimeSlot = TimeSlot(parseTime(startField, start), durationMinutes)
+
+private fun TimeSlot.toDto() = TimeSlotDto(start.format(TIME_FORMAT), durationMinutes)

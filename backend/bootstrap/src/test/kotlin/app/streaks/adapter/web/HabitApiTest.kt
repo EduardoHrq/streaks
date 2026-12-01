@@ -155,4 +155,52 @@ class HabitApiTest {
             .get("/api/habits/$id/history").then().body("[0].checkedSteps[0]", equalTo(stepId))
         asUser(cookie).get("/api/habits/$id/stats").then().body("startedAt", equalTo(today.toString()))
     }
+
+    private fun withTimes(times: String, extra: String = "") =
+        WATER.replace("\"schedule\"", "\"times\":$times,$extra\"schedule\"")
+
+    @Test
+    fun `cria com horarios e devolve ordenado`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val id = createHabit(cookie, withTimes("""[{"start":"22:00"},{"start":"10:00","durationMinutes":60}]"""))
+        asUser(cookie).get("/api/habits/$id").then().statusCode(200)
+            .body("times[0].start", equalTo("10:00"))
+            .body("times[0].durationMinutes", equalTo(60))
+            .body("times[1].start", equalTo("22:00"))
+            .body("times[1].durationMinutes", org.hamcrest.Matchers.nullValue())
+            .body("times", hasSize<Any>(2))
+    }
+
+    @Test
+    fun `horario mal formatado da 422`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body(withTimes("""[{"start":"9:00"}]""")).post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("request.timeFormat")).body("field", equalTo("times[0].start"))
+        asUser(cookie).body(withTimes("""[{"start":"24:00"}]""")).post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("request.timeFormat"))
+    }
+
+    @Test
+    fun `checklist com horarios do habito da 422 e etapas aceitam horario`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val checklist = """"checklist":{"steps":[{"title":"Alongar","time":{"start":"07:00","durationMinutes":15}},{"title":"Correr"}]},"""
+        val base = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE","schedule":{"type":"DAILY"},"""
+        asUser(cookie).body(base + """"times":[{"start":"10:00"}],""" + checklist.dropLast(1) + "}").post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("habit.times.checklist"))
+        asUser(cookie).body(base + """"checklist":{"steps":[{"title":"Alongar","time":{"start":"7:00"}}]}}""").post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("request.timeFormat")).body("field", equalTo("checklist.steps[0].time.start"))
+        val id = createHabit(cookie, base + checklist.dropLast(1) + "}")
+        asUser(cookie).get("/api/habits/$id").then().statusCode(200)
+            .body("checklist.steps[0].time.start", equalTo("07:00"))
+            .body("checklist.steps[0].time.durationMinutes", equalTo(15))
+            .body("checklist.steps[1].time", org.hamcrest.Matchers.nullValue())
+    }
+
+    @Test
+    fun `patch sem times limpa os horarios`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val id = createHabit(cookie, withTimes("""[{"start":"10:00"}]"""))
+        asUser(cookie).body(WATER.replace("\"name\":\"Água\"", "\"name\":\"Água\",\"version\":0")).patch("/api/habits/$id").then().statusCode(200)
+            .body("times", hasSize<Any>(0))
+    }
 }

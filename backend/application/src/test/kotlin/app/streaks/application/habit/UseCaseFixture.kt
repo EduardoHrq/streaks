@@ -14,6 +14,7 @@ import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.GoalMode
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import java.math.BigDecimal
@@ -45,7 +46,8 @@ fun command(
     description: String = "",
     allowExtra: Boolean = false,
     checklistSteps: List<StepInput>? = checklistTitles?.map { StepInput(null, it) },
-) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistSteps, null, description, allowExtra)
+    times: List<TimeSlot> = emptyList(),
+) = HabitCommand(name, "drop", "#3b82f6", "", kind, schedule, goal, checklistSteps, null, description, allowExtra, times)
 
 fun quantity(target: String, increment: String = "1") = Goal(n(target), "ml", n(increment), GoalMode.REACH)
 

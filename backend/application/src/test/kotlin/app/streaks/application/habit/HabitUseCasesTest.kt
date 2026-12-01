@@ -5,11 +5,13 @@ import app.streaks.domain.habit.Goal
 import app.streaks.domain.habit.GoalChange
 import app.streaks.domain.habit.HabitKind
 import app.streaks.domain.habit.Schedule
+import app.streaks.domain.habit.TimeSlot
 import app.streaks.domain.habit.targetOn
 import app.streaks.domain.history.DayState
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.ErrorCode
 import java.time.DayOfWeek
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -74,6 +76,26 @@ class HabitUseCasesTest {
         val edited = u.update(me, h.id, h.version, command(kind = HabitKind.QUANTITATIVE, goal = quantity("2000"), description = "  Duas  "))
         assertEquals("Duas", edited.description)
         assertEquals(false, edited.allowExtra)
+    }
+
+    @Test
+    fun `criar e editar preserva horarios e horario das etapas`() {
+        val t10 = TimeSlot(LocalTime.of(10, 0), 60)
+        val t22 = TimeSlot(LocalTime.of(22, 0))
+        val h = u.create(me, command(times = listOf(t22, t10)))
+        assertEquals(listOf(t10, t22), h.times)
+        val edited = u.update(me, h.id, h.version, command(times = listOf(t22, TimeSlot(LocalTime.of(8, 30)), t10)))
+        assertEquals(listOf(LocalTime.of(8, 30), LocalTime.of(10, 0), LocalTime.of(22, 0)), edited.times.map { it.start })
+        assertEquals(emptyList(), u.update(me, h.id, edited.version, command()).times)
+
+        val c = u.create(me, command(checklistSteps = listOf(StepInput(null, "Alongar", TimeSlot(LocalTime.of(7, 0), 15)), StepInput(null, "Correr"))))
+        val (a, r) = c.checklist!!.steps
+        assertEquals(TimeSlot(LocalTime.of(7, 0), 15), a.time)
+        assertEquals(null, r.time)
+        val moved = u.update(me, c.id, c.version, command(checklistSteps = listOf(
+            StepInput(a.id.value, "Alongar", TimeSlot(LocalTime.of(9, 0))), StepInput(r.id.value, "Correr", TimeSlot(LocalTime.of(18, 0), 30)))))
+        assertEquals(listOf(a.id, r.id), moved.checklist!!.steps.map { it.id })
+        assertEquals(listOf(TimeSlot(LocalTime.of(9, 0)), TimeSlot(LocalTime.of(18, 0), 30)), moved.checklist!!.steps.map { it.time })
     }
 
     @Test
