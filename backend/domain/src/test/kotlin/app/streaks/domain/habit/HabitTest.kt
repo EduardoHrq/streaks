@@ -4,6 +4,7 @@ import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.ErrorCode
 import app.streaks.domain.shared.SubstepId
 import java.time.DayOfWeek
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -103,5 +104,58 @@ class HabitTest {
 
         val again = changed.changeTarget(n("12"), d("2026-11-10"))
         assertEquals(listOf(GoalChange(d("2026-11-10"), n("12"), n("8"))), again.goalHistory)
+    }
+
+    private fun at(hhmm: String, minutes: Int? = null) = TimeSlot(LocalTime.parse(hhmm), minutes)
+
+    @Test
+    fun `horarios acima de 6 sao invalidos`() {
+        val seven = (1..7).map { at("0$it:00") }
+        invalid("times", ErrorCode.HABIT_TIMES_COUNT) { habit(times = seven) }
+        assertEquals(6, habit(times = seven.take(6)).times.size)
+    }
+
+    @Test
+    fun `horario repetido e invalido`() {
+        invalid("times", ErrorCode.HABIT_TIMES_DUPLICATE) { habit(times = listOf(at("10:00"), at("10:00", 30))) }
+    }
+
+    @Test
+    fun `checklist nao aceita horarios no habito`() {
+        invalid("times", ErrorCode.HABIT_TIMES_CHECKLIST) { habit(checklist = checklist(2), times = listOf(at("10:00"))) }
+    }
+
+    @Test
+    fun `duracao fora de 1 a 1440 e invalida`() {
+        invalid("times[1].durationMinutes", ErrorCode.TIME_DURATION_RANGE) { habit(times = listOf(at("08:00"), at("10:00", 0))) }
+        invalid("times[1].durationMinutes", ErrorCode.TIME_DURATION_RANGE) { habit(times = listOf(at("08:00"), at("10:00", 1441))) }
+        habit(times = listOf(at("08:00", 1440), at("10:00", null)))
+    }
+
+    @Test
+    fun `horarios ficam em ordem de inicio`() {
+        val h = habit(times = listOf(at("22:00"), at("10:00")))
+        assertEquals(listOf(LocalTime.of(10, 0), LocalTime.of(22, 0)), h.times.map { it.start })
+    }
+
+    @Test
+    fun `fim passa da meia-noite`() {
+        assertEquals(LocalTime.of(0, 30), at("23:30", 60).end)
+        assertEquals(null, at("23:30").end)
+    }
+
+    @Test
+    fun `inicio perde segundos e nanos`() {
+        assertEquals(LocalTime.of(9, 5), TimeSlot(LocalTime.of(9, 5, 42, 7)).start)
+    }
+
+    @Test
+    fun `etapa com duracao invalida aponta o indice`() {
+        val steps = listOf(
+            Substep(SubstepId("a"), "A"),
+            Substep(SubstepId("b"), "B", at("09:00", 15)),
+            Substep(SubstepId("c"), "C", at("10:00", 0)),
+        )
+        invalid("checklist.steps[2].time.durationMinutes", ErrorCode.TIME_DURATION_RANGE) { Checklist(steps, null) }
     }
 }

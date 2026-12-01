@@ -24,6 +24,7 @@ fun habit(
     name: String = "Beber água",
     description: String = "",
     allowExtra: Boolean = false,
+    times: List<TimeSlot> = emptyList(),
 ): Habit = Habit.create(
     id = HabitId(UUID.randomUUID()),
     userId = USER,
@@ -39,6 +40,7 @@ fun habit(
     createdOn = createdOn,
     description = description,
     allowExtra = allowExtra,
+    times = times,
 )
 
 fun quantity(target: String, mode: GoalMode = GoalMode.REACH, increment: String = "1") =

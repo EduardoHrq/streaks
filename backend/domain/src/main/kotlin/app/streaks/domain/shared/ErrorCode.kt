@@ -12,6 +12,10 @@ object ErrorCode {
     const val HABIT_NEGATIVE_GOAL = "habit.negative.goal"
     const val HABIT_ALLOW_EXTRA_MODE = "habit.allowExtra.mode"
     const val HABIT_VERSION_CONFLICT = "habit.versionConflict"
+    const val HABIT_TIMES_COUNT = "habit.times.count"
+    const val HABIT_TIMES_DUPLICATE = "habit.times.duplicate"
+    const val HABIT_TIMES_CHECKLIST = "habit.times.checklist"
+    const val TIME_DURATION_RANGE = "time.duration.range"
 
     const val GOAL_TARGET_POSITIVE = "goal.target.positive"
     const val GOAL_TARGET_NEGATIVE = "goal.target.negative"
@@ -45,6 +49,7 @@ object ErrorCode {
     const val REQUEST_REQUIRED = "request.required"
     const val REQUEST_UNKNOWN_VALUE = "request.unknownValue"
     const val REQUEST_DATE_FORMAT = "request.dateFormat"
+    const val REQUEST_TIME_FORMAT = "request.timeFormat"
     const val REQUEST_MALFORMED = "request.malformed"
 
     const val NOT_FOUND = "notFound"

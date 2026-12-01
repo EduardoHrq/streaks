@@ -26,6 +26,7 @@ data class Habit(
     val version: Long,
     val description: String = "",
     val allowExtra: Boolean = false,
+    val times: List<TimeSlot> = emptyList(),
 ) {
     init {
         check(name.isNotBlank() && name.length <= 80, "name", ErrorCode.HABIT_NAME_LENGTH) { "name must be 1..80 chars" }
@@ -35,6 +36,14 @@ data class Habit(
         check(description.length <= 500, "description", ErrorCode.HABIT_DESCRIPTION_LENGTH) { "description too long" }
         check(!allowExtra || (kind == HabitKind.QUANTITATIVE && goal.mode != GoalMode.ANY_AMOUNT), "allowExtra", ErrorCode.HABIT_ALLOW_EXTRA_MODE) {
             "allowExtra only for QUANTITATIVE habits with REACH or AT_MOST"
+        }
+        check(times.size <= MAX_TIMES, "times", ErrorCode.HABIT_TIMES_COUNT) { "at most $MAX_TIMES times" }
+        check(times.map { it.start }.toSet().size == times.size, "times", ErrorCode.HABIT_TIMES_DUPLICATE) { "duplicate start times" }
+        check(checklist == null || times.isEmpty(), "times", ErrorCode.HABIT_TIMES_CHECKLIST) { "times live on checklist steps" }
+        times.forEachIndexed { i, slot ->
+            check(TimeSlot.isValidDuration(slot.durationMinutes), "times[$i].durationMinutes", ErrorCode.TIME_DURATION_RANGE) {
+                "duration must be 1..${TimeSlot.MAX_DURATION_MINUTES} minutes"
+            }
         }
     }
 
@@ -47,6 +56,8 @@ data class Habit(
     }
 
     companion object {
+        const val MAX_TIMES = 6
+
         fun create(
             id: HabitId,
             userId: UserId,
@@ -62,6 +73,7 @@ data class Habit(
             createdOn: LocalDate,
             description: String = "",
             allowExtra: Boolean = false,
+            times: List<TimeSlot> = emptyList(),
         ): Habit = Habit(
             id = id,
             userId = userId,
@@ -80,6 +92,7 @@ data class Habit(
             version = 0,
             description = description.trim(),
             allowExtra = allowExtra,
+            times = times.sortedBy { it.start },
         )
     }
 }
