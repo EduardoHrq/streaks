@@ -17,7 +17,7 @@ function TodayWithDetail() {
         <TodayScreen selectedId={showDetail ? selected : null} />
       </div>
       {showDetail && (
-        <aside className="min-w-0 flex-[999_1_480px] rounded-xl border bg-card/40 p-5 lg:mt-6">
+        <aside className="min-w-0 flex-[999_1_480px] rounded-xl border bg-background p-5 lg:mt-6">
           <HabitDetail key={selected} id={selected} />
         </aside>
       )}

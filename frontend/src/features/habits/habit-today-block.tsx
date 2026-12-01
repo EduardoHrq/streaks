@@ -4,6 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import type { TodayItemDto } from "@/api/types";
 import { Button } from "@/shared/ui/button";
 import { formatAmount, habitType, isQuantity } from "@/features/habits/habit-labels";
+import { habitTint } from "@/features/habits/habit-block";
 import { TapButton } from "@/features/entries/tap-button";
 import { useEntryActions } from "@/features/entries/use-entry-actions";
 
@@ -21,7 +22,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
 
   if (!isQuantity(type)) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4" style={habitTint(habit.color)}>
         <span className="text-sm text-muted-foreground">Hoje</span>
         <TapButton item={item} date={date} disabled={disabled} />
       </div>
@@ -36,7 +37,7 @@ export function HabitTodayBlock({ item, date, disabled: disabledProp = false }: 
   const target = type === "any" ? null : `/ ${formatAmount(habit.goal.target)}${unit ? ` ${unit}` : ""}`;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-4" style={habitTint(habit.color)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-sm text-muted-foreground">Hoje</span>

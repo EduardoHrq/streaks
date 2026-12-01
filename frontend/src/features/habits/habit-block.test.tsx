@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { HabitBlock } from "./habit-block";
+import { HabitBlock, habitTint } from "./habit-block";
+
+describe("habitTint", () => {
+  it("tinge o fundo da cor até a superfície e a borda levemente", () => {
+    const tint = habitTint("#a78bfa");
+    expect(tint.background).toBe("linear-gradient(100deg, color-mix(in srgb, #a78bfa 16%, var(--card)) 0%, var(--card) 70%)");
+    expect(tint.borderColor).toBe("color-mix(in srgb, #a78bfa 22%, var(--border))");
+  });
+});
 
 describe("HabitBlock", () => {
   it("desenha a barra na cor do hábito", () => {

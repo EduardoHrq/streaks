@@ -28,7 +28,7 @@ export function LoginScreen() {
     <main className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">streaks</CardTitle>
+          <CardTitle className="text-3xl font-extrabold tracking-tight">streaks</CardTitle>
           <CardDescription>Entre para ver seus hábitos de hoje.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -46,7 +46,7 @@ export function LoginScreen() {
                 {error}
               </p>
             )}
-            <Button type="submit" className="h-11" disabled={login.isPending}>
+            <Button type="submit" className="h-11 rounded-xl" disabled={login.isPending}>
               Entrar
             </Button>
           </form>

@@ -91,10 +91,10 @@ function DayForm({ habit, cell, onDone, disabled }: { habit: HabitDto; cell: Day
               role="checkbox"
               aria-checked={on}
               onClick={() => toggle(s.id)}
-              className={cn("flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left text-[15px] font-medium", on && "bg-secondary")}
+              className={cn("flex min-h-12 items-center gap-3 rounded-xl border px-3 text-left text-[15px] font-medium transition-colors", on && "bg-secondary")}
             >
               <span className="flex size-6 items-center justify-center rounded-md border-2" style={{ borderColor: habit.color, background: on ? habit.color : "transparent" }} aria-hidden>
-                {on && <Check className="size-3.5 text-black" strokeWidth={3} />}
+                {on && <Check className="size-3.5 text-[color:var(--on-habit)]" strokeWidth={3} />}
               </span>
               {s.title}
             </button>

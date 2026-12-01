@@ -62,7 +62,7 @@ export function TodayScreen({ selectedId = null, disabled = false }: Props) {
           <span className="text-sm text-muted-foreground">{formatLongDate(data.date)}</span>
           <h1 className="text-3xl font-extrabold tracking-tight">Hoje</h1>
         </div>
-        <Button variant="outline" size="icon" className="size-11 md:hidden" asChild>
+        <Button variant="outline" size="icon" className="size-11 rounded-full md:hidden" asChild>
           <Link href="/habito/novo" aria-label="Novo hábito">
             <Plus />
           </Link>

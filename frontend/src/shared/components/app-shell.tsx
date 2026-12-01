@@ -25,10 +25,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <OfflineBanner />
-      <header className="hidden border-b md:block">
+      <header className="hidden border-b bg-background md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-3">
           <div className="flex items-center gap-6">
-            <span className="text-lg font-bold tracking-tight">streaks</span>
+            <span className="text-lg font-extrabold tracking-tight">streaks</span>
             <nav aria-label="Navegação principal" className="flex gap-1">
               {NAV.slice(0, 2).map((n) => (
                 <Link
@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={n.href}
                   aria-current={isActive(pathname, n.href) ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground",
+                    "rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground",
                     isActive(pathname, n.href) && "bg-secondary text-foreground",
                   )}
                 >
@@ -46,10 +46,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-2">
-            <Button onClick={() => setCreating(true)}>
+            <Button className="rounded-full" onClick={() => setCreating(true)}>
               <Plus /> Novo hábito
             </Button>
-            <Button variant="outline" size="icon" asChild>
+            <Button variant="outline" size="icon" className="rounded-full" asChild>
               <Link href="/ajustes" aria-label="Ajustes">
                 <SlidersHorizontal />
               </Link>

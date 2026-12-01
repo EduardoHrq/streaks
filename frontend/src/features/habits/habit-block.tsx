@@ -13,14 +13,17 @@ type Props = {
   children: ReactNode;
 } & Omit<ComponentProps<"li">, "color">;
 
+/** Fundo e borda tingidos pela cor do hábito: ~16% à esquerda até a superfície neutra a 70% da largura. */
+export function habitTint(color: string): CSSProperties {
+  return {
+    background: `linear-gradient(100deg, color-mix(in srgb, ${color} 16%, var(--card)) 0%, var(--card) 70%)`,
+    borderColor: `color-mix(in srgb, ${color} 22%, var(--border))`,
+  };
+}
+
 /** A peça visual do hábito: fundo e borda tingidos pela cor, barra de 4 px à esquerda. */
 export function HabitBlock({ color, muted = false, selected = false, onOpen, className, style, children, onClick, ...rest }: Props) {
-  const tint: CSSProperties = muted
-    ? {}
-    : {
-        background: `linear-gradient(100deg, color-mix(in srgb, ${color} 16%, var(--card)) 0%, var(--card) 70%)`,
-        borderColor: selected ? "var(--muted-foreground)" : `color-mix(in srgb, ${color} 22%, var(--border))`,
-      };
+  const tint: CSSProperties = muted ? {} : { ...habitTint(color), ...(selected && { borderColor: "var(--muted-foreground)" }) };
   return (
     <li
       {...rest}
@@ -50,10 +53,10 @@ export function HabitBlock({ color, muted = false, selected = false, onOpen, cla
 export function HabitIconTile({ icon, color, size = 36 }: { icon: string; color: string; size?: number }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-lg"
+      className={cn("flex shrink-0 items-center justify-center", size > 36 ? "rounded-xl" : "rounded-lg")}
       style={{ width: size, height: size, background: `color-mix(in srgb, ${color} 26%, var(--card))`, color }}
     >
-      <HabitIcon name={icon} className="size-5" style={{ color }} aria-hidden />
+      <HabitIcon name={icon} className={size > 36 ? "size-6" : "size-5"} style={{ color }} aria-hidden />
     </span>
   );
 }

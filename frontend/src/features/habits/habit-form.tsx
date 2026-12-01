@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus, X } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "@/api/client";
 import { useDeleteHabit, useSaveHabit } from "@/api/queries";
 import type { DayOfWeek, HabitDto, ScheduleDto } from "@/api/types";
@@ -59,6 +59,11 @@ const UNITS: { unit: "DAYS" | "WEEKS" | "MONTHS"; label: string }[] = [
   { unit: "WEEKS", label: "semanas" },
   { unit: "MONTHS", label: "meses" },
 ];
+
+/** Item escolhido no formulário: fundo tingido pela cor do hábito e borda na cor dela. */
+function chosen(color: string): CSSProperties {
+  return { background: `color-mix(in srgb, ${color} 22%, transparent)`, borderColor: color };
+}
 
 /** O campo da API (`field`) → o campo do formulário que mostra a mensagem. */
 function slotOf(field: string | undefined): string {
@@ -127,10 +132,8 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               type="button"
               aria-pressed={form.type === t.type}
               onClick={() => set({ type: t.type })}
-              className={cn(
-                "flex min-h-16 flex-col items-start gap-0.5 rounded-lg border px-3 py-2.5 text-left",
-                form.type === t.type && "border-foreground bg-secondary",
-              )}
+              className="flex min-h-16 flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors"
+              style={form.type === t.type ? chosen(form.color) : undefined}
             >
               <span className="text-sm font-semibold">{typeLabel(t.type)}</span>
               <span className="text-xs text-muted-foreground">{t.hint}</span>
@@ -227,7 +230,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
       )}
 
       {form.type === "avoid" && (
-        <p className="rounded-lg border bg-card px-3.5 py-3 text-sm leading-relaxed text-muted-foreground">
+        <p className="rounded-xl border bg-card px-3.5 py-3 text-sm leading-relaxed text-muted-foreground">
           Cada dia sem recaída conta sozinho. Na tela Hoje, o botão &quot;Recaí&quot; registra quando escapar.
         </p>
       )}
@@ -242,9 +245,10 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               aria-pressed={form.schedule.type === s.type}
               onClick={() => setSchedule({ type: s.type })}
               className={cn(
-                "h-9 rounded-full border px-3 text-[13px] font-semibold text-muted-foreground",
-                form.schedule.type === s.type && "border-foreground bg-foreground text-background",
+                "h-9 rounded-xl border px-3 text-[13px] font-semibold text-muted-foreground transition-colors",
+                form.schedule.type === s.type && "text-foreground",
               )}
+              style={form.schedule.type === s.type ? chosen(form.color) : undefined}
             >
               {s.label}
             </button>
@@ -263,7 +267,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
                   onClick={() =>
                     setSchedule({ weekdays: on ? (form.schedule.weekdays ?? []).filter((d) => d !== w.day) : [...(form.schedule.weekdays ?? []), w.day] })
                   }
-                  className="h-10 rounded-md border text-[13px] font-semibold"
+                  className="h-10 rounded-xl border text-[13px] font-semibold"
                   style={on ? { background: form.color, color: "var(--on-habit)", borderColor: form.color } : undefined}
                 >
                   {w.short}
@@ -295,14 +299,15 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
                 value={String(form.schedule.every ?? 1)}
                 onChange={(e) => setSchedule({ every: Number(e.target.value) || 0 })}
               />
-              <div className="flex gap-1 rounded-lg border bg-card p-1">
+              <div className="flex gap-1 rounded-xl border bg-card p-1">
                 {UNITS.map((u) => (
                   <button
                     key={u.unit}
                     type="button"
                     aria-pressed={(form.schedule.unit ?? "DAYS") === u.unit}
                     onClick={() => setSchedule({ unit: u.unit })}
-                    className={cn("h-8 rounded-md px-2.5 text-[13px] font-semibold text-muted-foreground", (form.schedule.unit ?? "DAYS") === u.unit && "bg-foreground text-background")}
+                    className={cn("h-8 rounded-lg px-2.5 text-[13px] font-semibold text-muted-foreground", (form.schedule.unit ?? "DAYS") === u.unit && "text-foreground")}
+                    style={(form.schedule.unit ?? "DAYS") === u.unit ? { background: chosen(form.color).background } : undefined}
                   >
                     {u.label}
                   </button>
@@ -335,7 +340,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               aria-label={`Cor ${c.name}`}
               aria-pressed={form.color === c.hex}
               onClick={() => set({ color: c.hex })}
-              className="size-8 rounded-full border-[3px]"
+              className="size-9 rounded-xl border-[3px]"
               style={{ background: c.hex, borderColor: form.color === c.hex ? "var(--foreground)" : "var(--background)" }}
             />
           ))}
@@ -350,7 +355,7 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
                 aria-label={`Ícone ${i.label}`}
                 aria-pressed={on}
                 onClick={() => set({ icon: i.name })}
-                className="flex size-11 items-center justify-center rounded-lg border"
+                className="flex size-11 items-center justify-center rounded-xl border"
                 style={on ? { background: form.color, borderColor: form.color } : undefined}
               >
                 <i.icon className={cn("size-5", on && "text-[color:var(--on-habit)]")} aria-hidden />

@@ -30,11 +30,11 @@ export function MonthCalendar({ habit, ym, cells, weekStart, startedAt, today, o
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-card p-3.5">
       <div className="flex items-center justify-between">
-        <Button variant="outline" size="icon" aria-label="Mês anterior" disabled={!canGoBack} onClick={() => onMonthChange(addMonths(ym, -1))}>
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Mês anterior" disabled={!canGoBack} onClick={() => onMonthChange(addMonths(ym, -1))}>
           <ChevronLeft />
         </Button>
-        <h3 className="text-base font-semibold">{formatMonthYear(ym)}</h3>
-        <Button variant="outline" size="icon" aria-label="Próximo mês" disabled={!canGoForward} onClick={() => onMonthChange(addMonths(ym, 1))}>
+        <h3 className="text-base font-bold">{formatMonthYear(ym)}</h3>
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Próximo mês" disabled={!canGoForward} onClick={() => onMonthChange(addMonths(ym, 1))}>
           <ChevronRight />
         </Button>
       </div>
@@ -50,7 +50,7 @@ export function MonthCalendar({ habit, ym, cells, weekStart, startedAt, today, o
           const day = String(parseLocalDate(date).d);
           if (!c) {
             return (
-              <span key={date} className="flex aspect-square items-center justify-center rounded-md border text-[11px] text-muted-foreground" aria-hidden>
+              <span key={date} className="flex aspect-square items-center justify-center rounded-full border text-[11px] text-muted-foreground" aria-hidden>
                 {day}
               </span>
             );
@@ -74,7 +74,7 @@ export function MonthCalendar({ habit, ym, cells, weekStart, startedAt, today, o
         <span className="flex items-center gap-1" aria-hidden>
           menos
           {["var(--secondary)", withAlpha(habit.color, "4d"), withAlpha(habit.color, "99"), habit.color].map((bg) => (
-            <span key={bg} className="size-3 rounded-[3px]" style={{ background: bg }} />
+            <span key={bg} className="size-3 rounded-full" style={{ background: bg }} />
           ))}
           mais
         </span>

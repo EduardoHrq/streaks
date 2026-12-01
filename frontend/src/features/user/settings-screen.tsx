@@ -27,14 +27,14 @@ const zones = () => (typeof Intl.supportedValuesOf === "function" ? Intl.support
 
 function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T | undefined; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-lg border bg-card p-1">
+    <div role="group" aria-label={label} className="flex gap-1 rounded-xl border bg-card p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("h-9 flex-1 rounded-md px-3 text-sm font-medium text-muted-foreground", value === o.value && "bg-foreground text-background")}
+          className={cn("h-9 flex-1 rounded-lg px-3 text-sm font-semibold text-muted-foreground transition-colors", value === o.value && "bg-secondary text-foreground")}
         >
           {o.label}
         </button>
@@ -65,7 +65,7 @@ export function SettingsScreen() {
           id="timezone"
           value={me.data.timezone}
           onChange={(e) => update.mutate({ timezone: e.target.value })}
-          className="h-11 rounded-md border bg-transparent px-3 text-[15px] dark:bg-input/30"
+          className="h-11 rounded-xl border bg-transparent px-3 text-[15px] dark:bg-input/30"
         >
           {options.map((z) => (
             <option key={z} value={z}>
@@ -89,7 +89,7 @@ export function SettingsScreen() {
       </div>
       <div className="flex flex-col gap-1 border-t pt-4">
         <span className="text-sm text-muted-foreground">{me.data.email}</span>
-        <Button variant="outline" className="h-11" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/login") })}>
+        <Button variant="outline" className="h-11 rounded-xl" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/login") })}>
           Sair
         </Button>
       </div>
