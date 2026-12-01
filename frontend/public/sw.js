@@ -1,6 +1,6 @@
 // Service worker do Streaks (escrito à mão: o app é um export estático, sem servidor Node).
 // - Casco do app (páginas e arquivos do build) fica guardado para abrir sem rede.
-// - GET /api/today: rede primeiro; sem rede, devolve a última resposta guardada (só leitura).
+// - GET /api/today (sem `date`): rede primeiro; sem rede, devolve a última resposta guardada (só leitura).
 // - Outras chamadas à API nunca são guardadas.
 const SHELL_CACHE = "streaks-shell-v1";
 const STATIC_CACHE = "streaks-static-v1";
@@ -50,7 +50,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (url.pathname === "/api/today") {
+  // Só o Hoje sem data é guardado; com `date` (outro dia) a chamada vai direto para a rede.
+  if (url.pathname === "/api/today" && !url.searchParams.has("date")) {
     event.respondWith(networkFirst(request, TODAY_CACHE, "/api/today"));
     return;
   }
