@@ -4,6 +4,11 @@ type Schemas = components["schemas"];
 
 export type TodayDto = Schemas["TodayDto"];
 export type TodayItemDto = Schemas["TodayItemDto"];
+export type TimeSlotDto = Schemas["TimeSlotDto"];
+export type AgendaSectionDto = Schemas["AgendaSectionDto"];
+export type AgendaRowDto = Schemas["AgendaRowDto"];
+export type WeekSummaryDto = Schemas["WeekSummaryDto"];
+export type DayProgressDto = Schemas["DayProgressDto"];
 export type DayCellDto = Schemas["DayCellDto"];
 export type DayViewDto = Schemas["DayViewDto"];
 export type HabitDto = Schemas["HabitDto"];

@@ -1,4 +1,4 @@
-import type { DayCellDto, HabitDto, StatsDto, TodayDto, TodayItemDto } from "@/api/types";
+import type { AgendaRowDto, AgendaSectionDto, WeekSummaryDto, DayCellDto, HabitDto, StatsDto, TodayDto, TodayItemDto } from "@/api/types";
 
 export const TODAY = "2026-11-20";
 
@@ -18,6 +18,7 @@ export function habit(overrides: Partial<HabitDto> = {}): HabitDto {
     archived: false,
     description: "",
     allowExtra: false,
+    times: [],
     ...overrides,
   };
 }
@@ -41,7 +42,13 @@ export function item(overrides: Partial<TodayItemDto> = {}): TodayItemDto {
 }
 
 export function today(items: TodayItemDto[], date = TODAY): TodayDto {
-  return { date, items };
+  const row = (it: TodayItemDto): AgendaRowDto => ({ habitId: it.habit.id, stepId: null, start: null, durationMinutes: null, end: null, stepDone: null });
+  const sections: AgendaSectionDto[] = [
+    { kind: "ANYTIME", start: null, rows: items.filter((it) => it.due).map(row) },
+    { kind: "OFF_DAY", start: null, rows: items.filter((it) => !it.due).map(row) },
+  ];
+  const weekSummary: WeekSummaryDto = { days: [], progress: null };
+  return { date, items, sections, weekSummary };
 }
 
 export function stats(overrides: Partial<StatsDto> = {}): StatsDto {

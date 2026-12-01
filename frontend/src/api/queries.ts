@@ -8,7 +8,7 @@ import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, Wee
 const json = (body: unknown) => JSON.stringify(body);
 
 export const keys = {
-  today: ["today"] as const,
+  today: (date?: string) => ["today", date ?? "now"] as const,
   habits: ["habits"] as const,
   habit: (id: string) => ["habit", id] as const,
   history: (id: string, ym?: string) => (ym ? (["history", id, ym] as const) : (["history", id] as const)),
@@ -18,7 +18,11 @@ export const keys = {
 
 // ---------- leituras ----------
 
-export const useToday = () => useQuery({ queryKey: keys.today, queryFn: () => api<TodayDto>("/today") });
+/** Prefixo de todas as consultas do Hoje, de qualquer data. */
+const TODAY_PREFIX = ["today"] as const;
+
+export const useToday = (date?: string) =>
+  useQuery({ queryKey: keys.today(date), queryFn: () => api<TodayDto>(date ? `/today?date=${date}` : "/today") });
 
 export const useHabits = () => useQuery({ queryKey: keys.habits, queryFn: () => api<HabitDto[]>("/habits") });
 
@@ -48,7 +52,7 @@ export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<MeDt
  * Não calcula nada: só troca valores pelos que vieram prontos.
  */
 export function applyDayView(client: QueryClient, view: DayViewDto) {
-  client.setQueryData<TodayDto>(keys.today, (data) => {
+  client.setQueriesData<TodayDto>({ queryKey: TODAY_PREFIX }, (data) => {
     if (!data) return data;
     return {
       ...data,
@@ -69,7 +73,7 @@ export function applyDayView(client: QueryClient, view: DayViewDto) {
 
 function invalidateHabit(client: QueryClient, habitId: string) {
   return Promise.all([
-    client.invalidateQueries({ queryKey: keys.today }),
+    client.invalidateQueries({ queryKey: TODAY_PREFIX }),
     client.invalidateQueries({ queryKey: keys.habit(habitId) }),
     client.invalidateQueries({ queryKey: keys.history(habitId) }),
     client.invalidateQueries({ queryKey: keys.stats(habitId) }),
@@ -128,7 +132,7 @@ export function useDeleteHabit() {
     onSuccess: (_, id) => {
       client.removeQueries({ queryKey: keys.habit(id) });
       void client.invalidateQueries({ queryKey: keys.habits });
-      void client.invalidateQueries({ queryKey: keys.today });
+      void client.invalidateQueries({ queryKey: TODAY_PREFIX });
     },
   });
 }
@@ -139,7 +143,7 @@ export function useReorder() {
     mutationFn: (ids: string[]) => api<void>("/habits/order", { method: "PUT", body: json({ ids }) }),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: keys.habits });
-      void client.invalidateQueries({ queryKey: keys.today });
+      void client.invalidateQueries({ queryKey: TODAY_PREFIX });
     },
   });
 }
@@ -150,7 +154,7 @@ export function useUpdateSettings() {
     mutationFn: (v: { timezone?: string; weekStart?: WeekStart }) => api<MeDto>("/me/settings", { method: "PATCH", body: json(v) }),
     onSuccess: (me) => {
       client.setQueryData(keys.me, me);
-      void client.invalidateQueries({ queryKey: keys.today });
+      void client.invalidateQueries({ queryKey: TODAY_PREFIX });
       void client.invalidateQueries({ queryKey: ["history"] });
     },
   });

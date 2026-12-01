@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { applyDayView } from "@/api/queries";
+import { applyDayView, keys } from "@/api/queries";
 import { cell, item, today, TODAY } from "@/test/fixtures";
 
 test("aplica o DayViewDto devolvido ao Hoje sem recalcular", () => {
@@ -28,4 +28,26 @@ test("dia passado só troca a célula da semana", () => {
   expect(after.cell).toEqual(before.cell);
   expect(after.week[5]).toEqual(yesterday);
   expect(after.currentStreak).toBe(0);
+});
+
+test("applyDayView atualiza o Hoje de qualquer data em cache", () => {
+  const client = new QueryClient();
+  const other = "2026-11-17";
+  client.setQueryData(["today", "now"], today([item()]));
+  client.setQueryData(["today", other], today([item({ cell: cell({ date: other }) })], other));
+
+  const habitId = item().habit.id;
+  applyDayView(client, { habitId, cell: cell({ date: other, state: "DONE", laps: 1 }), currentStreak: 5, canIncrement: false });
+
+  const now = client.getQueryData<ReturnType<typeof today>>(["today", "now"])!.items[0];
+  const past = client.getQueryData<ReturnType<typeof today>>(["today", other])!.items[0];
+  expect(now.currentStreak).toBe(5);
+  expect(now.cell.state).toBe("TODAY_PENDING");
+  expect(past.cell.state).toBe("DONE");
+  expect(past.canIncrement).toBe(false);
+});
+
+test("keys.today devolve a chave por data", () => {
+  expect(keys.today()).toEqual(["today", "now"]);
+  expect(keys.today("2026-11-17")).toEqual(["today", "2026-11-17"]);
 });

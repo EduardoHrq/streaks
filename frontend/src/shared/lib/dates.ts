@@ -57,6 +57,26 @@ export function monthRange(ym: string): { from: string; to: string } {
   return { from: `${ym}-01`, to: `${ym}-${pad(daysInMonth(y, m))}` };
 }
 
+/** Soma [n] dias (pode ser negativo) a uma data local, em UTC sobre inteiros. */
+export function addDays(s: string, n: number): string {
+  const { y, m, d } = parseLocalDate(s);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+/** "10:00:00" → "10:00" */
+export function formatTime(s: string): string {
+  return s.slice(0, 5);
+}
+
+/** 60 → "1h", 90 → "1h30", 45 → "45 min" */
+export function formatDuration(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const r = min % 60;
+  return r === 0 ? `${h}h` : `${h}h${pad(r)}`;
+}
+
 export function addMonths(ym: string, n: number): string {
   const [y, m] = ym.split("-").map(Number);
   const total = y * 12 + (m - 1) + n;

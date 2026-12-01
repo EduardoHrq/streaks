@@ -748,7 +748,9 @@ export interface paths {
         /** Today */
         get: {
             parameters: {
-                query?: never;
+                query: {
+                    date: string | null;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -842,6 +844,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AgendaRowDto: {
+            habitId: string;
+            stepId: string | null;
+            start: string | null;
+            /** Format: int32 */
+            durationMinutes: number | null;
+            end: string | null;
+            stepDone: boolean | null;
+        };
+        AgendaSectionDto: {
+            /** @enum {string} */
+            kind: "ANYTIME" | "TIMED" | "OFF_DAY";
+            start: string | null;
+            rows: components["schemas"]["AgendaRowDto"][];
+        };
         ChecklistDto: {
             steps: components["schemas"]["StepDto"][];
             /** Format: int32 */
@@ -865,6 +882,11 @@ export interface components {
         };
         /** @enum {string} */
         DayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        DayProgressDto: {
+            date: components["schemas"]["LocalDate"];
+            /** Format: double */
+            progress: number | null;
+        };
         DayViewDto: {
             habitId: string;
             cell: components["schemas"]["DayCellDto"];
@@ -901,6 +923,7 @@ export interface components {
             archived: boolean;
             description: string;
             allowExtra: boolean;
+            times: components["schemas"]["TimeSlotDto"][];
         };
         HabitRequest: {
             name: string;
@@ -916,6 +939,7 @@ export interface components {
             version?: number | null;
             description?: string;
             allowExtra?: boolean;
+            times?: components["schemas"]["TimeSlotDto"][];
         };
         /**
          * Format: date
@@ -969,14 +993,23 @@ export interface components {
         StepDto: {
             id: string;
             title: string;
+            time?: components["schemas"]["TimeSlotDto"] | null;
         };
         StepRequest: {
             id?: string | null;
             title: string;
+            time?: components["schemas"]["TimeSlotDto"] | null;
+        };
+        TimeSlotDto: {
+            start: string;
+            /** Format: int32 */
+            durationMinutes?: number | null;
         };
         TodayDto: {
             date: components["schemas"]["LocalDate"];
             items: components["schemas"]["TodayItemDto"][];
+            sections: components["schemas"]["AgendaSectionDto"][];
+            weekSummary: components["schemas"]["WeekSummaryDto"];
         };
         TodayItemDto: {
             habit: components["schemas"]["HabitDto"];
@@ -995,6 +1028,11 @@ export interface components {
             amount: number;
             /** Format: double */
             rate: number;
+        };
+        WeekSummaryDto: {
+            days: components["schemas"]["DayProgressDto"][];
+            /** Format: double */
+            progress: number | null;
         };
         WhoAmIDto: {
             pod: string;
