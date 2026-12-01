@@ -1,4 +1,4 @@
-import { amountLabel, frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
+import { amountLabel, frequencyLabel, habitType, timesLabel, typeLabel } from "@/features/habits/habit-labels";
 import { avoid, cell, checklistHabit, habit, item, yesNo } from "@/test/fixtures";
 
 test("tipo do hábito nos 6 casos", () => {
@@ -34,4 +34,10 @@ test("texto de quantidade do dia", () => {
   expect(amountLabel(item({ habit: avoid(), currentStreak: 0, cell: cell({ state: "RELAPSE" }) }))).toBe("Recaída registrada hoje");
   expect(amountLabel(item({ habit: yesNo(), cell: cell({ state: "DONE" }) }))).toBe("Feito");
   expect(amountLabel(item({ habit: yesNo() }))).toBe("Todo dia");
+});
+
+test("horários em texto", () => {
+  expect(timesLabel([{ start: "10:00" }, { start: "22:00" }])).toBe("10:00 · 22:00");
+  expect(timesLabel([{ start: "07:30", durationMinutes: 45 }])).toBe("07:30");
+  expect(timesLabel([])).toBe("");
 });

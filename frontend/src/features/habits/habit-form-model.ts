@@ -1,7 +1,10 @@
-import type { HabitDto, HabitRequest, ScheduleDto } from "@/api/types";
+import type { HabitDto, HabitRequest, ScheduleDto, TimeSlotDto } from "@/api/types";
 import { habitType, type HabitType } from "@/features/habits/habit-labels";
 
-export type StepDraft = { id?: string; title: string };
+/** Um horário como o usuário preenche: início "HH:mm" (vazio enquanto não escolheu) e duração opcional em minutos. */
+export type TimeDraft = { start: string; durationMinutes: number | null };
+
+export type StepDraft = { id?: string; title: string; time?: TimeDraft };
 
 /** O formulário de hábito como o usuário preenche (números como texto). Quem valida é a API. */
 export type FormState = {
@@ -18,6 +21,7 @@ export type FormState = {
   steps: StepDraft[];
   required: number;
   schedule: ScheduleDto;
+  times: TimeDraft[];
 };
 
 export function emptyForm(today?: string): FormState {
@@ -35,11 +39,14 @@ export function emptyForm(today?: string): FormState {
     steps: [{ title: "" }],
     required: 1,
     schedule: { type: "DAILY", start: today },
+    times: [],
   };
 }
 
+const toDraft = (t: TimeSlotDto): TimeDraft => ({ start: t.start, durationMinutes: t.durationMinutes ?? null });
+
 export function fromHabit(h: HabitDto): FormState {
-  const steps = h.checklist?.steps.map((s) => ({ id: s.id, title: s.title })) ?? [{ title: "" }];
+  const steps = h.checklist?.steps.map((s) => (s.time ? { id: s.id, title: s.title, time: toDraft(s.time) } : { id: s.id, title: s.title })) ?? [{ title: "" }];
   return {
     type: habitType(h),
     name: h.name,
@@ -54,6 +61,7 @@ export function fromHabit(h: HabitDto): FormState {
     steps,
     required: h.checklist?.required ?? steps.length,
     schedule: h.schedule,
+    times: (h.times ?? []).map(toDraft),
   };
 }
 
@@ -87,6 +95,7 @@ export function toRequest(f: FormState, version?: number): HabitRequest {
     goal: null,
     checklist: null,
     allowExtra: false,
+    times: f.type === "checklist" ? [] : f.times.map((t) => ({ start: t.start, durationMinutes: t.durationMinutes })),
   };
   if (version !== undefined) request.version = version;
 
@@ -95,7 +104,12 @@ export function toRequest(f: FormState, version?: number): HabitRequest {
       break;
     case "checklist":
       request.checklist = {
-        steps: f.steps.map((s) => (s.id ? { id: s.id, title: s.title.trim() } : { title: s.title.trim() })),
+        steps: f.steps.map((s) => ({
+          ...(s.id ? { id: s.id } : {}),
+          title: s.title.trim(),
+          // O horário da etapa é opcional: sem início escolhido, a etapa vai sem horário.
+          ...(s.time?.start ? { time: { start: s.time.start, durationMinutes: s.time.durationMinutes } } : {}),
+        })),
         required: f.required,
       };
       break;

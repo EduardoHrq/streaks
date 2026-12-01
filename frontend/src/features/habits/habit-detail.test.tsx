@@ -32,6 +32,12 @@ test("cabeçalho mostra o tipo, a frequência, a categoria e a descrição", asy
   expect(await screen.findByText("47")).toBeInTheDocument();
 });
 
+test("cabeçalho mostra os horários numa etiqueta", async () => {
+  api(item({ habit: habit({ times: [{ start: "10:00", durationMinutes: null }, { start: "22:00", durationMinutes: 30 }] }) }));
+  renderWithClient(<HabitDetail id="h-agua" />);
+  expect(await screen.findByText("10:00 · 22:00")).toBeInTheDocument();
+});
+
 test("bloco hoje desabilita + quando canIncrement é false", async () => {
   api(item({ canIncrement: false, cell: cell({ state: "DONE", value: 2000, laps: 1 }) }));
   renderWithClient(<HabitDetail id="h-agua" />);

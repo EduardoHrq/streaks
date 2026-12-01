@@ -13,7 +13,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { habitBadge } from "@/shared/lib/colors";
-import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
+import { frequencyLabel, habitType, timesLabel, typeLabel } from "@/features/habits/habit-labels";
 import { HabitBlock, HabitIconTile } from "@/features/habits/habit-block";
 
 /** Todos os hábitos, na ordem que vale para as listas. Reordena arrastando ou pelos botões de mover. */
@@ -96,6 +96,7 @@ function HabitRow({ habit, first, last, onUp, onDown }: RowProps) {
             {typeLabel(habitType(habit))}
           </Badge>
           <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>
+          {habit.times.length > 0 && <Badge variant="outline">{timesLabel(habit.times)}</Badge>}
         </div>
       </div>
       {/* Dois alvos de 44 px empilhados: a coluna avança sobre o respiro do bloco (-my-3, -mr-2) para não esticar a linha. */}

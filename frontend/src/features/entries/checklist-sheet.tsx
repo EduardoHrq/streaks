@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import type { TodayItemDto } from "@/api/types";
 import { Button } from "@/shared/ui/button";
+import { formatTime } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
 import { ResponsivePanel } from "@/shared/components/responsive-panel";
 
@@ -48,6 +49,8 @@ export function ChecklistSheet({ item, open, onOpenChange, busy, onSave }: Props
                 {on && <Check className="size-3.5 text-[color:var(--on-habit)]" strokeWidth={3} />}
               </span>
               {s.title}
+              {/* O espaço separa título e horário no nome acessível ("Alongar 07:00"). */}
+              {s.time && <> <span className="ml-auto text-sm font-normal text-muted-foreground tabular-nums">{formatTime(s.time.start)}</span></>}
             </button>
           );
         })}

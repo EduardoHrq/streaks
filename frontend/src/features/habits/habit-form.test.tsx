@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
-import { habit } from "@/test/fixtures";
+import { habit, yesNo } from "@/test/fixtures";
 import { HabitForm } from "@/features/habits/habit-form";
 
 test("trocar tipo mostra só os campos do tipo", async () => {
@@ -79,4 +79,47 @@ test("amostras de cor têm alvo de toque de 44×44 px", () => {
   for (const name of ["azul", "vermelho"]) {
     expect(screen.getByRole("button", { name: `Cor ${name}` })).toHaveClass("size-11");
   }
+});
+
+test("horário num Sim/não vai no pedido", async () => {
+  let body: unknown;
+  server.use(http.post("/api/habits", async ({ request }) => { body = await request.json(); return HttpResponse.json(yesNo(), { status: 201 }); }));
+  const onDone = vi.fn();
+  renderWithClient(<HabitForm onDone={onDone} />);
+  await userEvent.click(screen.getByRole("button", { name: /Sim\/não/ }));
+  await userEvent.type(screen.getByLabelText("Nome"), "Ler");
+  expect(screen.getByText("A qualquer momento")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar horário" }));
+  await userEvent.type(screen.getByLabelText("Horário 1"), "10:00");
+  await userEvent.click(screen.getByRole("button", { name: "Criar hábito" }));
+  await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(body).toMatchObject({ kind: "POSITIVE", times: [{ start: "10:00", durationMinutes: null }] });
+});
+
+test("dois horários num Sim/não mostram a dica do checklist", async () => {
+  renderWithClient(<HabitForm habit={yesNo({ times: [{ start: "10:00", durationMinutes: null }] })} onDone={vi.fn()} />);
+  const hint = "Para marcar cada horário separado, use Checklist e dê um horário a cada etapa.";
+  expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar horário" }));
+  expect(screen.getByText(hint)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Remover horário 2" }));
+  expect(screen.queryByText(hint)).not.toBeInTheDocument();
+});
+
+test("no checklist a seção Horários some e cada etapa ganha um horário", async () => {
+  renderWithClient(<HabitForm onDone={vi.fn()} />);
+  expect(screen.getByRole("group", { name: "Horários" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Checklist/ }));
+  expect(screen.queryByRole("group", { name: "Horários" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Horário da etapa 1")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
+  expect(screen.getByLabelText("Horário da etapa 2")).toBeInTheDocument();
+});
+
+test("422 times[0].start mostra a mensagem sob o primeiro horário", async () => {
+  server.use(http.patch("/api/habits/h-ler", () => HttpResponse.json({ error: "invalid", code: "request.timeFormat", field: "times[0].start", message: "x" }, { status: 422 })));
+  renderWithClient(<HabitForm habit={yesNo({ times: [{ start: "10:00", durationMinutes: null }] })} onDone={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  expect(await screen.findByText("Horário inválido.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Horário 1")).toHaveAccessibleDescription("Horário inválido.");
 });

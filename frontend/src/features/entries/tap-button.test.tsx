@@ -128,6 +128,16 @@ test("checklist: marcar etapa manda a lista completa", async () => {
   await vi.waitFor(() => expect(body).toEqual({ value: 0, steps: ["s1", "s2"] }));
 });
 
+test("checklist: o horário da etapa aparece ao lado do título", async () => {
+  const habit = checklistHabit({
+    checklist: { steps: [{ id: "s1", title: "Alongar", time: { start: "07:00", durationMinutes: 15 } }, { id: "s2", title: "Correr" }], required: 2 },
+  });
+  setup(item({ habit }));
+  await userEvent.click(screen.getByRole("button", { name: "Abrir etapas de Treino" }));
+  expect(await screen.findByRole("checkbox", { name: "Alongar 07:00" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Correr" })).toBeInTheDocument();
+});
+
 test("sim-não pendente fica tingido, feito fica cheio", () => {
   const { unmount } = setup(item({ habit: yesNo() }));
   const tinted = screen.getByRole("button", { name: "Marcar Ler 20 minutos como feito" });

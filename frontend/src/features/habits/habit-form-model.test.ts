@@ -2,7 +2,7 @@ import { emptyForm, fromHabit, toRequest, type FormState } from "@/features/habi
 import { avoid, checklistHabit, habit, yesNo } from "@/test/fixtures";
 
 const base: FormState = { ...emptyForm("2026-11-20"), name: " Água ", description: " Uma garrafa ", category: " Saúde ", color: "#60a5fa", icon: "droplet" };
-const common = { name: "Água", description: "Uma garrafa", category: "Saúde", color: "#60a5fa", icon: "droplet", schedule: { type: "DAILY" } };
+const common = { name: "Água", description: "Uma garrafa", category: "Saúde", color: "#60a5fa", icon: "droplet", schedule: { type: "DAILY" }, times: [] };
 
 test("sim/não", () => {
   expect(toRequest({ ...base, type: "yesno" })).toEqual({ ...common, kind: "POSITIVE", goal: null, checklist: null, allowExtra: false });
@@ -47,4 +47,24 @@ test("fromHabit → toRequest preserva o hábito e os ids das etapas", () => {
   expect(fromHabit(habit()).target).toBe("2000");
   expect(fromHabit(yesNo()).type).toBe("yesno");
   expect(fromHabit(avoid()).type).toBe("avoid");
+});
+
+test("fromHabit → toRequest preserva os horários e a duração", () => {
+  const h = yesNo({ times: [{ start: "10:00", durationMinutes: 30 }, { start: "22:00", durationMinutes: null }] });
+  expect(toRequest(fromHabit(h)).times).toEqual([{ start: "10:00", durationMinutes: 30 }, { start: "22:00", durationMinutes: null }]);
+  expect(fromHabit(habit()).times).toEqual([]);
+});
+
+test("checklist manda times vazio e cada etapa leva o seu horário", () => {
+  const h = checklistHabit({
+    checklist: {
+      steps: [{ id: "s1", title: "Alongar", time: { start: "07:00", durationMinutes: 15 } }, { id: "s2", title: "Correr", time: null }],
+      required: 2,
+    },
+  });
+  const f = fromHabit(h);
+  expect(f.steps[0].time).toEqual({ start: "07:00", durationMinutes: 15 });
+  const r = toRequest({ ...f, times: [{ start: "10:00", durationMinutes: null }] });
+  expect(r.times).toEqual([]);
+  expect(r.checklist?.steps).toEqual([{ id: "s1", title: "Alongar", time: { start: "07:00", durationMinutes: 15 } }, { id: "s2", title: "Correr" }]);
 });

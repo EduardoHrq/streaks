@@ -3,10 +3,10 @@ import type { HabitDto } from "@/api/types";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { habitBadge } from "@/shared/lib/colors";
-import { frequencyLabel, habitType, typeLabel } from "@/features/habits/habit-labels";
+import { frequencyLabel, habitType, timesLabel, typeLabel } from "@/features/habits/habit-labels";
 import { HabitIconTile } from "@/features/habits/habit-block";
 
-/** Ícone na cor do hábito, nome, etiquetas (tipo, frequência, categoria) e descrição. */
+/** Ícone na cor do hábito, nome, etiquetas (tipo, frequência, horários, categoria) e descrição. */
 export function HabitHeader({ habit }: { habit: HabitDto }) {
   return (
     <div className="flex flex-col gap-3">
@@ -20,6 +20,7 @@ export function HabitHeader({ habit }: { habit: HabitDto }) {
                 {typeLabel(habitType(habit))}
               </Badge>
               <Badge variant="outline">{frequencyLabel(habit.schedule)}</Badge>
+              {habit.times.length > 0 && <Badge variant="outline">{timesLabel(habit.times)}</Badge>}
               {habit.category && <Badge variant="outline">{habit.category}</Badge>}
             </div>
           </div>

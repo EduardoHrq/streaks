@@ -1,4 +1,5 @@
-import type { DayOfWeek, HabitDto, ScheduleDto, TodayItemDto } from "@/api/types";
+import type { DayOfWeek, HabitDto, ScheduleDto, TimeSlotDto, TodayItemDto } from "@/api/types";
+import { formatTime } from "@/shared/lib/dates";
 
 export type HabitType = "yesno" | "checklist" | "qty" | "atmost" | "any" | "avoid";
 
@@ -54,6 +55,11 @@ export function frequencyLabel(s: ScheduleDto): string {
       return `A cada ${every} ${unit}`;
     }
   }
+}
+
+/** Os horários do hábito numa linha ("10:00 · 22:00"); vazio quando não tem horário. */
+export function timesLabel(times: TimeSlotDto[]): string {
+  return times.map((t) => formatTime(t.start)).join(" · ");
 }
 
 const NUMBER = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });

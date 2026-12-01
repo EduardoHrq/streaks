@@ -19,6 +19,13 @@ test("lista todos os hábitos com tipo e frequência", async () => {
   expect(within(rows[0]).getByRole("link", { name: "Água" })).toHaveAttribute("href", "/habito?id=h-agua");
 });
 
+test("os horários aparecem ao lado da frequência", async () => {
+  server.use(http.get("/api/habits", () => HttpResponse.json([yesNo({ times: [{ start: "07:00", durationMinutes: null }, { start: "21:30", durationMinutes: null }] })])));
+  renderWithClient(<HabitsScreen />);
+  const [row] = await screen.findAllByRole("listitem");
+  expect(within(row).getByText("07:00 · 21:30")).toBeInTheDocument();
+});
+
 test("reordenar manda PUT order com a nova ordem", async () => {
   let body: unknown;
   server.use(

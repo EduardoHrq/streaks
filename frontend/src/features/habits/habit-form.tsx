@@ -22,7 +22,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { HABIT_COLORS, habitWash } from "@/shared/lib/colors";
 import { messageFor } from "@/shared/lib/error-messages";
-import { emptyForm, fromHabit, toRequest, type FormState } from "@/features/habits/habit-form-model";
+import { emptyForm, fromHabit, toRequest, type FormState, type TimeDraft } from "@/features/habits/habit-form-model";
 import { typeLabel, type HabitType } from "@/features/habits/habit-labels";
 import { HABIT_ICONS } from "@/features/habits/icons";
 import { cn } from "@/shared/lib/utils";
@@ -72,6 +72,11 @@ function slotOf(field: string | undefined): string {
   if (field.startsWith("goal.increment")) return "increment";
   if (field.startsWith("goal.unit")) return "unit";
   if (field.startsWith("schedule")) return "schedule";
+  const time = /^times\[(\d+)]/.exec(field);
+  if (time) return `time-${time[1]}`;
+  if (field === "times") return "times";
+  const stepTime = /^checklist\.steps\[(\d+)]\.time/.exec(field);
+  if (stepTime) return `step-time-${stepTime[1]}`;
   if (field.startsWith("checklist")) return "steps";
   if (["name", "description", "category", "allowExtra"].includes(field)) return field;
   return "top";
@@ -161,12 +166,20 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">Etapas</span>
           {form.steps.map((s, i) => (
-            <div key={s.id ?? `new-${i}`} className="flex items-center gap-2">
+            <div key={s.id ?? `new-${i}`} className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <Input
                 aria-label={`Etapa ${i + 1}`}
                 value={s.title}
                 onChange={(e) => set({ steps: form.steps.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })}
-                className="h-11"
+                className="h-11 min-w-40 flex-1"
+              />
+              <TimeFields
+                value={s.time ?? { start: "", durationMinutes: null }}
+                onChange={(time) => set({ steps: form.steps.map((x, j) => (j === i ? { ...x, time } : x)) })}
+                startLabel={`Horário da etapa ${i + 1}`}
+                durationLabel={`Duração da etapa ${i + 1}, em minutos`}
+                describedBy={describedBy(`step-time-${i}`)}
               />
               <Button
                 type="button"
@@ -182,6 +195,8 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
               >
                 <X />
               </Button>
+            </div>
+            {err(`step-time-${i}`)}
             </div>
           ))}
           <Button type="button" variant="outline" className="h-10 border-dashed" onClick={() => set({ steps: [...form.steps, { title: "" }], required: form.required === form.steps.length ? form.steps.length + 1 : form.required })}>
@@ -330,6 +345,44 @@ export function HabitForm({ habit, today, onDone, onDeleted }: Props) {
         {err("schedule")}
       </fieldset>
 
+      {form.type !== "checklist" && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold">Horários</legend>
+          {form.times.length === 0 && <p className="text-sm text-muted-foreground">A qualquer momento</p>}
+          {form.times.map((t, i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <TimeFields
+                  value={t}
+                  onChange={(time) => set({ times: form.times.map((x, j) => (j === i ? time : x)) })}
+                  startLabel={`Horário ${i + 1}`}
+                  durationLabel={`Duração do horário ${i + 1}, em minutos`}
+                  describedBy={describedBy(`time-${i}`)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="ml-auto size-11"
+                  aria-label={`Remover horário ${i + 1}`}
+                  onClick={() => set({ times: form.times.filter((_, j) => j !== i) })}
+                >
+                  <X />
+                </Button>
+              </div>
+              {err(`time-${i}`)}
+            </div>
+          ))}
+          <Button type="button" variant="outline" className="h-11 border-dashed" onClick={() => set({ times: [...form.times, { start: "", durationMinutes: null }] })}>
+            Adicionar horário
+          </Button>
+          {form.type === "yesno" && form.times.length >= 2 && (
+            <p className="text-xs text-muted-foreground">Para marcar cada horário separado, use Checklist e dê um horário a cada etapa.</p>
+          )}
+          {err("times")}
+        </fieldset>
+      )}
+
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2 text-sm font-semibold">Cor e ícone</legend>
         {/* Área de toque de 44×44 px (a amostra visível tem 36 px): 4 por linha no celular, 8 a partir do sm. */}
@@ -413,6 +466,46 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
       </Label>
       {children}
       {error}
+    </div>
+  );
+}
+
+type TimeFieldsProps = {
+  value: TimeDraft;
+  onChange: (t: TimeDraft) => void;
+  startLabel: string;
+  durationLabel: string;
+  describedBy?: string;
+};
+
+/** Início ("HH:mm") e duração opcional em minutos. Quem valida os valores é a API. */
+function TimeFields({ value, onChange, startLabel, durationLabel, describedBy }: TimeFieldsProps) {
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        type="time"
+        aria-label={startLabel}
+        aria-describedby={describedBy}
+        value={value.start}
+        onChange={(e) => onChange({ ...value, start: e.target.value })}
+        className="h-11 w-28"
+      />
+      <div className="relative">
+        <Input
+          inputMode="numeric"
+          aria-label={durationLabel}
+          placeholder="duração"
+          value={value.durationMinutes === null ? "" : String(value.durationMinutes)}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "");
+            onChange({ ...value, durationMinutes: digits === "" ? null : Number(digits) });
+          }}
+          className="h-11 w-24 pr-9"
+        />
+        <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
+          min
+        </span>
+      </div>
     </div>
   );
 }

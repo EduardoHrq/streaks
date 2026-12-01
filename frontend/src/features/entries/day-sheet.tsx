@@ -6,7 +6,7 @@ import type { DayCellDto, HabitDto } from "@/api/types";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { formatDayMonth } from "@/shared/lib/dates";
+import { formatDayMonth, formatTime } from "@/shared/lib/dates";
 import { habitType, isQuantity } from "@/features/habits/habit-labels";
 import { cn } from "@/shared/lib/utils";
 import { ResponsivePanel } from "@/shared/components/responsive-panel";
@@ -97,6 +97,8 @@ function DayForm({ habit, cell, onDone, disabled }: { habit: HabitDto; cell: Day
                 {on && <Check className="size-3.5 text-[color:var(--on-habit)]" strokeWidth={3} />}
               </span>
               {s.title}
+              {/* O espaço separa título e horário no nome acessível ("Alongar 07:00"). */}
+              {s.time && <> <span className="ml-auto text-sm font-normal text-muted-foreground tabular-nums">{formatTime(s.time.start)}</span></>}
             </button>
           );
         })}
