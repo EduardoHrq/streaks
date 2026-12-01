@@ -28,6 +28,9 @@ function ringFraction(cell: DayCellDto): number {
   return 0;
 }
 
+/** O fundo tingido do estado pendente: a cor do hábito a 22%. */
+const tint = (color: string) => `color-mix(in srgb, ${color} 22%, transparent)`;
+
 /** O botão de um toque de cada hábito, que escolhe a ação pelo tipo. */
 export function TapButton({ item, date, disabled: disabledProp = false }: Props) {
   const { habit, cell } = item;
@@ -45,7 +48,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
       <>
         <Button
           variant="secondary"
-          className="h-11 shrink-0 px-4 transition-transform active:scale-95"
+          className="h-11 shrink-0 rounded-2xl px-4 transition-transform active:scale-95"
           aria-busy={busy}
           disabled={disabled || busy}
           onClick={() => (relapsed ? void actions.clear() : setConfirmOpen(true))}
@@ -77,10 +80,11 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         aria-busy={busy}
         disabled={disabled || busy}
         onClick={() => void (done ? actions.clear() : actions.set(1))}
-        className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,transform] duration-300 active:scale-90 disabled:opacity-60"
-        style={{ borderColor: habit.color, background: done ? habit.color : "transparent" }}
+        data-tone={done ? "filled" : "tinted"}
+        className="flex size-12 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-300 active:scale-90 disabled:opacity-60"
+        style={{ background: done ? habit.color : tint(habit.color) }}
       >
-        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "var(--on-habit)" : "#525252" }} aria-hidden />}
+        {busy ? spinner : <Check key={String(done)} className="size-5 animate-in zoom-in-50 duration-300" strokeWidth={2.5} style={{ color: done ? "var(--on-habit)" : habit.color }} aria-hidden />}
       </button>
     );
   }
@@ -109,7 +113,7 @@ export function TapButton({ item, date, disabled: disabledProp = false }: Props)
         <ProgressRing fraction={fraction} color={habit.color}>
           <span
             className="flex size-[38px] items-center justify-center rounded-full text-xs font-bold transition-colors duration-300"
-            style={{ background: done ? habit.color : "var(--card)", color: done ? "var(--on-habit)" : undefined }}
+            style={{ background: done ? habit.color : tint(habit.color), color: done ? "var(--on-habit)" : undefined }}
           >
             {busy ? spinner : text ?? <Check className="size-4 animate-in zoom-in-50 duration-300" strokeWidth={3} aria-hidden />}
           </span>

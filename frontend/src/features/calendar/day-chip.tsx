@@ -27,7 +27,7 @@ export function DayChip({ cell, color, habitName, isToday, onClick, text, classN
       disabled={!clickable}
       aria-label={`${habitName}, ${formatDayMonth(cell.date)}: ${style.label}`}
       className={cn(
-        "flex h-6 w-[26px] items-center justify-center rounded-md text-[10px] font-semibold box-border transition-[background-color,border-color,color,transform] duration-300 disabled:cursor-default",
+        "flex size-6 items-center justify-center rounded-full text-[10px] font-semibold box-border transition-[background-color,border-color,color,transform] duration-300 disabled:cursor-default",
         clickable && "cursor-pointer active:scale-90",
         className,
       )}

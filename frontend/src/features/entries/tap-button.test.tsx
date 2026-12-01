@@ -127,3 +127,16 @@ test("checklist: marcar etapa manda a lista completa", async () => {
   await userEvent.click(correr);
   await vi.waitFor(() => expect(body).toEqual({ value: 0, steps: ["s1", "s2"] }));
 });
+
+test("sim-não pendente fica tingido, feito fica cheio", () => {
+  const { unmount } = setup(item({ habit: yesNo() }));
+  const tinted = screen.getByRole("button", { name: "Marcar Ler 20 minutos como feito" });
+  expect(tinted).toHaveAttribute("data-tone", "tinted");
+  unmount();
+
+  const habit = yesNo();
+  setup(item({ habit, cell: cell({ state: "DONE", value: 1, laps: 1 }) }));
+  const filled = screen.getByRole("button", { name: "Desmarcar Ler 20 minutos" });
+  expect(filled).toHaveAttribute("data-tone", "filled");
+  expect(filled.style.background).not.toBe("");
+});
