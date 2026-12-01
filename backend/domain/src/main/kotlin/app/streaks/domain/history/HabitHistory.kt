@@ -132,12 +132,25 @@ class HabitHistory(
     fun cells(from: LocalDate, to: LocalDate): List<DayCell> =
         generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.map(::cell).toList()
 
-    fun isDueToday(): Boolean {
-        if (isNeutral(today)) return false
-        if (habit.kind == HabitKind.NEGATIVE) return true
-        periodTimes()?.let { return doneInPeriod(today) < it || byDay.containsKey(today) }
-        return isScheduled(today)
+    /** Dias feitos no período de [day], antes de [day]. Como [doneDays] só vai até hoje, no futuro isso é a projeção. */
+    internal fun doneInPeriodBefore(day: LocalDate): Int {
+        val period = periodOf(day)
+        return doneDays.count { it < day && periodOf(it) == period }
     }
+
+    /**
+     * Se o hábito é devido em [day]. No passado, olha só os registros até [day]; no futuro, projeta com os
+     * registros até hoje, supondo que nada mais será feito.
+     */
+    fun isDueOn(day: LocalDate): Boolean {
+        if (isNeutral(day)) return false
+        if (day.isBefore(startedAt)) return false
+        if (habit.kind == HabitKind.NEGATIVE) return true
+        periodTimes()?.let { return doneInPeriodBefore(day) < it || (!day.isAfter(today) && byDay.containsKey(day)) }
+        return isScheduled(day)
+    }
+
+    fun isDueToday(): Boolean = isDueOn(today)
 
     companion object {
         internal const val MAX_LOOKBACK = 400
