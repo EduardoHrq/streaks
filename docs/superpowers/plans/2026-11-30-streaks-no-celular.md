@@ -406,7 +406,7 @@ Expected: o hábito criado no passo 1 continua lá (Review Focus 1); backends `1
 
 - [ ] **Step 4: Nenhum segredo no Git**
 
-Run: `git grep -nE "BEGIN (RSA |)PRIVATE KEY" -- ':!backend/bootstrap/dev-keys' ; git grep -n "tskey-"`
+Run: `git grep -nE "BEGIN (RSA )?PRIVATE KEY" -- ':!backend/bootstrap/dev-keys' ; git grep -n "tskey-" -- ':!docs/superpowers'`
 Expected: nenhuma linha.
 
 - [ ] **Step 5: Commit**
