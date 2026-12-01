@@ -1,6 +1,6 @@
 "use client";
 
-import { House, ListChecks, Plus, SlidersHorizontal } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,14 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { NewHabitDialog } from "@/features/habits/new-habit-dialog";
 import { OfflineBanner } from "@/shared/components/offline-banner";
-
-const NAV = [
-  { href: "/", label: "Hoje", icon: House },
-  { href: "/habitos", label: "Hábitos", icon: ListChecks },
-  { href: "/ajustes", label: "Ajustes", icon: SlidersHorizontal },
-];
-
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+import { GlassNav, NAV, isActive } from "@/shared/components/glass-nav";
 
 /** Barra no topo (desktop) e barra inferior (celular) em volta das telas do app. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -65,27 +58,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="flex-1 pb-20 md:pb-0">{children}</div>
+      <div className="flex-1 pb-28 md:pb-0">{children}</div>
       {creating && <NewHabitDialog onClose={() => setCreating(false)} />}
 
-      <nav aria-label="Navegação inferior" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur md:hidden">
-        <div className="grid grid-cols-3">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={isActive(pathname, n.href) ? "page" : undefined}
-              className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground",
-                isActive(pathname, n.href) && "text-foreground",
-              )}
-            >
-              <n.icon className="size-5" aria-hidden />
-              {n.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <GlassNav />
     </div>
   );
 }

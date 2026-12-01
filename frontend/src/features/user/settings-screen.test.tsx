@@ -34,3 +34,11 @@ test("sair chama logout e vai para o login", async () => {
   await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login"));
   expect(loggedOut).toBe(true);
 });
+
+test("chave Mostrar nomes na navegação grava a preferência", async () => {
+  localStorage.removeItem("streaks.navLabels");
+  server.use(http.get("/api/me", () => HttpResponse.json(me)));
+  renderWithClient(<SettingsScreen />);
+  await userEvent.click(await screen.findByRole("switch", { name: "Mostrar nomes na navegação" }));
+  expect(localStorage.getItem("streaks.navLabels")).toBe("1");
+});

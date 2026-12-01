@@ -7,6 +7,8 @@ import type { WeekStart } from "@/api/types";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Switch } from "@/shared/ui/switch";
+import { useNavLabels } from "@/shared/lib/nav-labels";
 import { cn } from "@/shared/lib/utils";
 
 const WEEK_STARTS: { value: WeekStart; label: string }[] = [
@@ -48,6 +50,7 @@ export function SettingsScreen() {
   const update = useUpdateSettings();
   const logout = useLogout();
   const { theme, setTheme } = useTheme();
+  const [showNavLabels, setShowNavLabels] = useNavLabels();
 
   if (!me.data) return <Skeleton className="m-4 h-64 rounded-xl" />;
   const tzs = zones();
@@ -79,6 +82,10 @@ export function SettingsScreen() {
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">Tema</span>
         <Segmented label="Tema" options={THEMES} value={theme} onChange={setTheme} />
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <Label htmlFor="nav-labels">Mostrar nomes na navegação</Label>
+          <Switch id="nav-labels" checked={showNavLabels} onCheckedChange={setShowNavLabels} />
+        </div>
       </div>
       <div className="flex flex-col gap-1 border-t pt-4">
         <span className="text-sm text-muted-foreground">{me.data.email}</span>
