@@ -57,6 +57,21 @@ data class Habit(
 
     companion object {
         const val MAX_TIMES = 6
+        const val MAX_ICON = 40
+        private val COLOR = Regex("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+        private val ICON = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
+
+        /**
+         * Cor e ícone vão parar em `style` e na escolha do ícone no front: só formatos fechados, venha o valor do
+         * formulário ou de uma chamada direta à API. Valida o que ENTRA (criar e editar), não o que é lido do banco,
+         * para um valor antigo fora do formato não impedir o hábito de abrir.
+         */
+        fun checkAppearance(icon: String, color: String) {
+            check(COLOR.matches(color), "color", ErrorCode.HABIT_COLOR_FORMAT) { "color must be #rgb or #rrggbb" }
+            check(icon.length <= MAX_ICON && ICON.matches(icon), "icon", ErrorCode.HABIT_ICON_FORMAT) {
+                "icon must be 1..$MAX_ICON chars of a-z, 0-9 and '-'"
+            }
+        }
 
         fun create(
             id: HabitId,
@@ -74,25 +89,28 @@ data class Habit(
             description: String = "",
             allowExtra: Boolean = false,
             times: List<TimeSlot> = emptyList(),
-        ): Habit = Habit(
-            id = id,
-            userId = userId,
-            name = name.trim(),
-            icon = icon,
-            color = color,
-            category = category.trim(),
-            kind = kind,
-            schedule = schedule,
-            goal = if (kind == HabitKind.NEGATIVE) Goal.SINGLE else goal,
-            checklist = checklist,
-            goalHistory = emptyList(),
-            sortOrder = sortOrder,
-            createdOn = createdOn,
-            archivedAt = null,
-            version = 0,
-            description = description.trim(),
-            allowExtra = allowExtra,
-            times = times.sortedBy { it.start },
-        )
+        ): Habit {
+            checkAppearance(icon, color)
+            return Habit(
+                id = id,
+                userId = userId,
+                name = name.trim(),
+                icon = icon,
+                color = color,
+                category = category.trim(),
+                kind = kind,
+                schedule = schedule,
+                goal = if (kind == HabitKind.NEGATIVE) Goal.SINGLE else goal,
+                checklist = checklist,
+                goalHistory = emptyList(),
+                sortOrder = sortOrder,
+                createdOn = createdOn,
+                archivedAt = null,
+                version = 0,
+                description = description.trim(),
+                allowExtra = allowExtra,
+                times = times.sortedBy { it.start },
+            )
+        }
     }
 }

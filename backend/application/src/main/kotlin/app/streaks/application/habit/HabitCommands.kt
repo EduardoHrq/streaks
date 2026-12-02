@@ -38,6 +38,7 @@ class CreateHabit(private val habits: HabitRepository, private val clock: Clock)
 class UpdateHabit(private val habits: HabitRepository, private val clock: Clock) {
     operator fun invoke(user: User, id: HabitId, version: Long, cmd: HabitCommand): Habit {
         val current = habits.require(user, id)
+        Habit.checkAppearance(cmd.icon, cmd.color)
         val negative = cmd.kind == HabitKind.NEGATIVE
         val today = user.today(clock)
         // Compara com a meta vigente hoje (não com goal.target), para que uma passagem por NEGATIVE,

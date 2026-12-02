@@ -5,6 +5,8 @@ const MESSAGES: Record<string, string> = {
   "habit.name.length": "O nome precisa ter de 1 a 80 caracteres.",
   "habit.category.length": "A categoria pode ter no máximo 40 caracteres.",
   "habit.description.length": "A descrição pode ter no máximo 500 caracteres.",
+  "habit.color.format": "Escolha uma das cores da lista.",
+  "habit.icon.format": "Escolha um dos ícones da lista.",
   "habit.checklist.kind": "Checklist só existe em hábitos do tipo Sim/não.",
   "habit.negative.goal": "Hábitos de evitar não têm meta.",
   "habit.allowExtra.mode": "Permitir extras só vale para Quantidade e No máximo.",

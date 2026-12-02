@@ -7,6 +7,12 @@ import type { DayViewDto, HabitDto, HabitRequest, MeDto, StatsDto, TodayDto, Wee
 
 const json = (body: unknown) => JSON.stringify(body);
 
+/**
+ * Caminho na API de um hábito. Cada pedaço é codificado: um `id` vindo da URL da página (`?id=../today`)
+ * nunca vira outro caminho da API ao ser normalizado pelo navegador.
+ */
+const habitPath = (id: string, ...rest: string[]) => ["/habits", ...[id, ...rest].map(encodeURIComponent)].join("/");
+
 export const keys = {
   today: (date?: string) => ["today", date ?? "now"] as const,
   habits: ["habits"] as const,
@@ -26,7 +32,7 @@ const TODAY_PREFIX = ["today"] as const;
  * ou o Hoje guardado sem rede antes dele): vira erro de carga, nunca uma tela quebrada.
  */
 async function fetchToday(date?: string): Promise<TodayDto> {
-  const data = await api<TodayDto>(date ? `/today?date=${date}` : "/today");
+  const data = await api<TodayDto>(date ? `/today?date=${encodeURIComponent(date)}` : "/today");
   if (!Array.isArray(data?.items) || !Array.isArray(data.sections) || !Array.isArray(data.weekSummary?.days)) {
     throw new ApiError(0, "today.shape", undefined, "unexpected /today shape");
   }
@@ -54,7 +60,7 @@ export function cachedCheckedSteps(client: QueryClient, habitId: string, date: s
 export const useHabits = () => useQuery({ queryKey: keys.habits, queryFn: () => api<HabitDto[]>("/habits") });
 
 export const useHabit = (id: string | null) =>
-  useQuery({ queryKey: keys.habit(id ?? ""), queryFn: () => api<HabitDto>(`/habits/${id}`), enabled: !!id });
+  useQuery({ queryKey: keys.habit(id ?? ""), queryFn: () => api<HabitDto>(habitPath(id ?? "")), enabled: !!id });
 
 /** As células de um mês ("2026-11"). */
 export const useHistory = (id: string | null, ym: string) =>
@@ -62,13 +68,13 @@ export const useHistory = (id: string | null, ym: string) =>
     queryKey: keys.history(id ?? "", ym),
     queryFn: () => {
       const { from, to } = monthRange(ym);
-      return api<DayCellDto[]>(`/habits/${id}/history?from=${from}&to=${to}`);
+      return api<DayCellDto[]>(`${habitPath(id ?? "", "history")}?from=${from}&to=${to}`);
     },
     enabled: !!id,
   });
 
 export const useStats = (id: string | null) =>
-  useQuery({ queryKey: keys.stats(id ?? ""), queryFn: () => api<StatsDto>(`/habits/${id}/stats`), enabled: !!id });
+  useQuery({ queryKey: keys.stats(id ?? ""), queryFn: () => api<StatsDto>(habitPath(id ?? "", "stats")), enabled: !!id });
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api<MeDto>("/me") });
 
@@ -124,16 +130,16 @@ function useEntryMutation<V extends EntryTarget>(call: (vars: V) => Promise<DayV
 
 export const useSetEntry = () =>
   useEntryMutation((v: EntryTarget & { value: number; steps: string[] }) =>
-    api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}`, { method: "PUT", body: json({ value: v.value, steps: v.steps }) }),
+    api<DayViewDto>(habitPath(v.habitId, "entries", v.date), { method: "PUT", body: json({ value: v.value, steps: v.steps }) }),
   );
 
 export const useIncrement = () =>
   useEntryMutation((v: EntryTarget & { key: string }) =>
-    api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}/increment`, { method: "POST", idempotencyKey: v.key }),
+    api<DayViewDto>(habitPath(v.habitId, "entries", v.date, "increment"), { method: "POST", idempotencyKey: v.key }),
   );
 
 export const useDeleteEntry = () =>
-  useEntryMutation((v: EntryTarget) => api<DayViewDto>(`/habits/${v.habitId}/entries/${v.date}`, { method: "DELETE" }));
+  useEntryMutation((v: EntryTarget) => api<DayViewDto>(habitPath(v.habitId, "entries", v.date), { method: "DELETE" }));
 
 // ---------- escritas de hábito e conta ----------
 
@@ -142,7 +148,7 @@ export function useSaveHabit() {
   return useMutation({
     mutationFn: (v: { id?: string; request: HabitRequest }) =>
       v.id
-        ? api<HabitDto>(`/habits/${v.id}`, { method: "PATCH", body: json(v.request) })
+        ? api<HabitDto>(habitPath(v.id), { method: "PATCH", body: json(v.request) })
         : api<HabitDto>("/habits", { method: "POST", body: json(v.request) }),
     onSuccess: (habit) => {
       client.setQueryData(keys.habit(habit.id), habit);
@@ -155,7 +161,7 @@ export function useSaveHabit() {
 export function useDeleteHabit() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api<void>(`/habits/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => api<void>(habitPath(id), { method: "DELETE" }),
     onSuccess: (_, id) => {
       client.removeQueries({ queryKey: keys.habit(id) });
       void client.invalidateQueries({ queryKey: keys.habits });

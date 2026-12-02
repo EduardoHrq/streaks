@@ -8,6 +8,8 @@ object ErrorCode {
     const val HABIT_NAME_LENGTH = "habit.name.length"
     const val HABIT_CATEGORY_LENGTH = "habit.category.length"
     const val HABIT_DESCRIPTION_LENGTH = "habit.description.length"
+    const val HABIT_COLOR_FORMAT = "habit.color.format"
+    const val HABIT_ICON_FORMAT = "habit.icon.format"
     const val HABIT_CHECKLIST_KIND = "habit.checklist.kind"
     const val HABIT_NEGATIVE_GOAL = "habit.negative.goal"
     const val HABIT_ALLOW_EXTRA_MODE = "habit.allowExtra.mode"

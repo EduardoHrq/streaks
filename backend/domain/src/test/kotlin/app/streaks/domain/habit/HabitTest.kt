@@ -25,6 +25,26 @@ class HabitTest {
     }
 
     @Test
+    fun `cor so em hexadecimal de 3 ou 6 digitos`() {
+        invalid("color", ErrorCode.HABIT_COLOR_FORMAT) { habit(color = "red") }
+        invalid("color", ErrorCode.HABIT_COLOR_FORMAT) { habit(color = "#3b82f6; background:url(https://x/t)") }
+        invalid("color", ErrorCode.HABIT_COLOR_FORMAT) { habit(color = "#12345") }
+        invalid("color", ErrorCode.HABIT_COLOR_FORMAT) { habit(color = "#" + "0".repeat(5000)) }
+        assertEquals("#000", habit(color = "#000").color)
+        assertEquals("#60A5fa", habit(color = "#60A5fa").color)
+    }
+
+    @Test
+    fun `icone so com letras minusculas numeros e hifen ate 40 caracteres`() {
+        invalid("icon", ErrorCode.HABIT_ICON_FORMAT) { habit(icon = "<svg onload=alert(1)>") }
+        invalid("icon", ErrorCode.HABIT_ICON_FORMAT) { habit(icon = "") }
+        invalid("icon", ErrorCode.HABIT_ICON_FORMAT) { habit(icon = "Book") }
+        invalid("icon", ErrorCode.HABIT_ICON_FORMAT) { habit(icon = "a".repeat(41)) }
+        assertEquals("book-open", habit(icon = "book-open").icon)
+        assertEquals("x", habit(icon = "x").icon)
+    }
+
+    @Test
     fun `vezes por periodo fora do intervalo sao invalidas`() {
         invalid("schedule.times", "schedule.timesPerWeek.range") { Schedule.TimesPerWeek(0) }
         invalid("schedule.times", "schedule.timesPerWeek.range") { Schedule.TimesPerWeek(8) }

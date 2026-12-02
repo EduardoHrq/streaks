@@ -5,7 +5,11 @@ import app.streaks.application.user.UserRepository
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
+import java.nio.file.Path
+import kotlin.io.path.readText
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 
@@ -33,12 +37,20 @@ class OpsTest {
         asUser(cookie).get("/api/whoami").then().statusCode(200).body("pod", equalTo("local"))
     }
 
+    /** O contrato sai num arquivo do build (o front gera os tipos dele), não de um endpoint público. */
     @Test
-    fun `openapi publica os estados do dia e os modos da meta`() {
-        given().queryParam("format", "json").get("/q/openapi").then().statusCode(200)
-            .body(containsString("\"TODAY_PENDING\""))
-            .body(containsString("\"AT_MOST\""))
-            .body(containsString("\"EVERY_N\""))
-            .body(containsString("\"QUANTITATIVE\""))
+    fun `openapi gravado no build publica os estados do dia e os modos da meta`() {
+        val contract = Path.of("target/openapi/openapi.json").readText()
+        listOf("\"TODAY_PENDING\"", "\"AT_MOST\"", "\"EVERY_N\"", "\"QUANTITATIVE\"").forEach {
+            assertTrue(contract.contains(it), "faltou $it no openapi.json")
+        }
+    }
+
+    /** Fora do dev não há painel nem mapa da API: o perfil de teste roda com a mesma config da produção. */
+    @Test
+    fun `sem painel admin nem mapa da api`() {
+        listOf("/admin", "/api/admin", "/q/openapi", "/q/swagger-ui", "/q/dev-ui").forEach { path ->
+            assertEquals(404, given().get(path).statusCode, path)
+        }
     }
 }

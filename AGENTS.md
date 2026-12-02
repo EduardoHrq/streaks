@@ -35,7 +35,10 @@ npm run e2e                                   # ponta a ponta com Playwright
 - `domain` e `application` não dependem de Quarkus, Jakarta nem JDBC. Toda regra de hábito mora no `domain`.
 - "Hoje" sempre no fuso do usuário (`User.today(clock)`), nunca `LocalDate.now()` no domínio.
 - Valores de hábito são `BigDecimal`, comparados com `compareTo`.
-- Toda consulta filtra por `user_id` (registros pelo dono do hábito, com `JOIN habits`); recurso de outro usuário responde 404. SQL só com parâmetros `?`, nunca com valor concatenado.
+- Toda consulta filtra por `user_id` (registros pelo dono do hábito, com `JOIN habits`); recurso de outro usuário responde 404. SQL só com parâmetros `?`, nunca com valor concatenado. Rota nova com `{id}` entra no `OwnershipApiTest` (ele falha se ficar de fora).
+- Todo campo de texto que entra na API tem tamanho e formato validados no `domain`, mesmo que o front só ofereça opções (ex.: cor e ícone).
+- No front, pedaço de caminho da API vindo de variável passa por `encodeURIComponent` (ver `habitPath` em `src/api/queries.ts`).
+- `/q/openapi` e Swagger UI só no dev; o contrato sai do arquivo do build. A chave JWT de `dev-keys/` derruba o app em produção (`DevKeyGuard`).
 - O front não calcula estado, sequência nem meta: a API devolve pronto. Nada de atualização otimista: o toque mostra "enviando" e depois o que a API respondeu.
 - Datas da API são `LocalDate`: nunca `new Date("yyyy-mm-dd")` no front (use `src/shared/lib/dates.ts`); "hoje" é o `date` do `/today`.
 - Texto de erro na tela vem do `code` da API (`src/shared/lib/error-messages.ts`), nunca do `message`. Código novo no backend (`ErrorCode`) ganha texto lá.

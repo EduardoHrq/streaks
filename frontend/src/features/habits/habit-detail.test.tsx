@@ -117,3 +117,26 @@ test("404 no detalhe diz que não encontrou", async () => {
   renderWithClient(<HabitDetail id="h-agua" />);
   expect(await screen.findByText("Não encontrado. Ele pode ter sido excluído.")).toBeInTheDocument();
 });
+
+test("nome com HTML aparece como texto, sem virar elemento", async () => {
+  const name = '<img src=x onerror="window.__xss=1">';
+  api(item({ habit: habit({ name, description: "<script>window.__xss=1</script>" }) }));
+  const { container } = renderWithClient(<HabitDetail id="h-agua" />);
+  expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+  expect(container.querySelector("img, script")).toBeNull();
+  expect((window as { __xss?: number }).__xss).toBeUndefined();
+});
+
+test("id vindo da URL não escapa do caminho do hábito (../ chega como um id só)", async () => {
+  const asked: string[] = [];
+  server.use(
+    http.get("/api/habits/:id", ({ params }) => {
+      asked.push(String(params.id));
+      return HttpResponse.json({ error: "not_found", code: "notFound", field: null, message: "habit not found" }, { status: 404 });
+    }),
+    http.get("/api/today", () => HttpResponse.json(today([item()]))),
+    http.get("/api/me", () => HttpResponse.json({ id: "u", email: "dev@streaks.local", timezone: "America/Sao_Paulo", weekStart: "MONDAY" })),
+  );
+  renderWithClient(<HabitDetail id="../today" />);
+  await vi.waitFor(() => expect(asked).toContain("../today"));
+});

@@ -111,19 +111,6 @@ class HabitApiTest {
     }
 
     @Test
-    fun `habito de outro usuario responde 404`() {
-        val mine = loginCookie(newUser(users, hasher))
-        val theirs = loginCookie(newUser(users, hasher))
-        val id = createHabit(mine)
-        asUser(theirs).get("/api/habits/$id").then().statusCode(404).body("error", equalTo("not_found")).body("code", equalTo("notFound"))
-        asUser(theirs).body(WATER.replace("\"name\":\"Água\"", "\"name\":\"X\",\"version\":0"))
-            .patch("/api/habits/$id").then().statusCode(404)
-        asUser(theirs).body("""{"value":1,"steps":[]}""").put("/api/habits/$id/entries/${todaySp()}")
-            .then().statusCode(404)
-        asUser(theirs).delete("/api/habits/$id").then().statusCode(404)
-    }
-
-    @Test
     fun `renomear etapa com id devolve o mesmo id`() {
         val cookie = loginCookie(newUser(users, hasher))
         val body = """{"name":"Treino","icon":"run","color":"#000","category":"","kind":"POSITIVE",
@@ -202,5 +189,27 @@ class HabitApiTest {
         val id = createHabit(cookie, withTimes("""[{"start":"10:00"}]"""))
         asUser(cookie).body(WATER.replace("\"name\":\"Água\"", "\"name\":\"Água\",\"version\":0")).patch("/api/habits/$id").then().statusCode(200)
             .body("times", hasSize<Any>(0))
+    }
+
+    /** O SQL vai como parâmetro `?`: o texto é guardado como veio e o banco não o executa. */
+    @Test
+    fun `texto com sql ou html e guardado e devolvido literalmente`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        val sql = "'); DROP TABLE habits;--"
+        val html = "<img src=x onerror=alert(1)>"
+        val id = createHabit(cookie, WATER.replace("\"name\":\"Água\"", "\"name\":\"$sql\",\"description\":\"$html\"")
+            .replace("\"category\":\"saúde\"", "\"category\":\"' OR '1'='1\""))
+        asUser(cookie).get("/api/habits/$id").then().statusCode(200)
+            .body("name", equalTo(sql)).body("description", equalTo(html)).body("category", equalTo("' OR '1'='1"))
+        asUser(cookie).get("/api/habits").then().statusCode(200).body("name", equalTo(listOf(sql)))
+    }
+
+    @Test
+    fun `cor ou icone fora do formato da 422`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        asUser(cookie).body(WATER.replace("#3b82f6", "red; background:url(https://x/t)")).post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("habit.color.format")).body("field", equalTo("color"))
+        asUser(cookie).body(WATER.replace("\"drop\"", "\"<svg onload=alert(1)>\"")).post("/api/habits").then().statusCode(422)
+            .body("code", equalTo("habit.icon.format")).body("field", equalTo("icon"))
     }
 }

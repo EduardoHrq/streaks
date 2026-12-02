@@ -11,6 +11,8 @@ test.each([
   ["habit.times.checklist", "No checklist, o horário fica em cada etapa."],
   ["time.duration.range", "A duração vai de 1 minuto a 24 horas."],
   ["request.timeFormat", "Horário inválido."],
+  ["habit.color.format", "Escolha uma das cores da lista."],
+  ["habit.icon.format", "Escolha um dos ícones da lista."],
 ])("código novo %s tem texto próprio", (code, text) => {
   expect(messageFor(code)).toBe(text);
   expect(messageFor(code)).not.toBe(GENERIC_ERROR);

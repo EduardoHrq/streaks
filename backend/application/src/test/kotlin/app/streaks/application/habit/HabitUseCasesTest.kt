@@ -99,6 +99,15 @@ class HabitUseCasesTest {
     }
 
     @Test
+    fun `editar com cor ou icone fora do formato e recusado`() {
+        val h = u.create(me, command())
+        val color = assertFailsWith<DomainError.Invalid> { u.update(me, h.id, h.version, command(color = "url(https://x/t)")) }
+        assertEquals(ErrorCode.HABIT_COLOR_FORMAT, color.code)
+        val icon = assertFailsWith<DomainError.Invalid> { u.update(me, h.id, h.version, command(icon = "<img>")) }
+        assertEquals(ErrorCode.HABIT_ICON_FORMAT, icon.code)
+    }
+
+    @Test
     fun `versao velha da conflito`() {
         val h = u.create(me, command())
         u.update(me, h.id, h.version, command("Novo"))
