@@ -53,7 +53,7 @@ Backend em Kotlin + Quarkus (imagem nativa), front em Next.js, Postgres, e um cl
 flowchart LR
     U["📱 Celular / 💻 Mac<br/>(PWA instalado)"] -- "HTTPS<br/>streaks.&lt;tailnet&gt;.ts.net" --> TS
 
-    subgraph POCO["POCO M3 Pro · Android com root · Debian em chroot"]
+    subgraph POCO["POCO M3 Pro (Android + Debian em chroot)"]
         TS["Tailscale serve<br/>(TLS)"] --> TR["Traefik<br/>Ingress"]
         subgraph K3S["k3s · namespace streaks"]
             TR -- "/" --> FE["frontend ×2<br/>nginx + site estático"]
