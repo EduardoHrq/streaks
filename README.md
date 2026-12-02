@@ -152,7 +152,7 @@ Fiz uma revisão de segurança deliberada e corrigi o que encontrei, sempre com 
 
 | | |
 |---|---|
-| **Backend** | 243 testes: 101 do domínio (puros, rápidos), 54 dos casos de uso e 88 de API contra um Postgres real (Quarkus Dev Services) |
+| **Backend** | 242 testes: 101 do domínio (puros, rápidos), 54 dos casos de uso e 87 de API contra um Postgres real (Quarkus Dev Services) |
 | **Frontend** | 171 testes de componente (Vitest + Testing Library + MSW) e ponta a ponta com Playwright |
 | **Contrato** | Os tipos TypeScript do front são gerados do OpenAPI que o backend grava no build |
 | **Processo** | TDD, design escrito antes do código ([specs](docs/superpowers/specs)), decisões registradas em [ADRs](docs/adr) |
@@ -241,5 +241,9 @@ docs/           specs de design, planos de implementação e ADRs
 - Cópia automática do backup para fora do celular.
 
 ---
+
+## Licença
+
+[MIT](LICENSE), com duas exceções: os patches e configs em `experiments/poco-kernel` derivam do kernel Linux e seguem a GPL-2.0, e o Maven Wrapper (`backend/mvnw`, `backend/mvnw.cmd`) segue a Apache-2.0.
 
 O comportamento dos hábitos foi inspirado num app open source sob GPLv3; o Streaks foi escrito do zero a partir de uma especificação própria, sem copiar código.
