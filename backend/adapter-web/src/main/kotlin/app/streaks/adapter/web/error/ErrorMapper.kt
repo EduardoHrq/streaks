@@ -40,5 +40,9 @@ class ErrorMapper {
     }
 
     private fun error(status: Int, error: String, code: String, message: String, field: String? = null): Response =
-        Response.status(status).type(MediaType.APPLICATION_JSON).entity(ErrorDto(error, code, field, message)).build()
+        errorResponse(status, error, code, message, field)
 }
+
+/** A resposta de erro no formato de sempre (`ErrorDto`), para quem recusa o pedido fora dos mapeadores. */
+internal fun errorResponse(status: Int, error: String, code: String, message: String, field: String? = null): Response =
+    Response.status(status).type(MediaType.APPLICATION_JSON).entity(ErrorDto(error, code, field, message)).build()

@@ -68,6 +68,8 @@ kpoco -n streaks get pods
 
 Devem aparecer `postgres-0`, os `backend-*` e os `frontend-*` em `1/1 Running`. O app fica em `https://streaks.<tailnet>`.
 
+O backend só aceita pedidos que mudam algo vindos do endereço do app, `STREAKS_ALLOWED_ORIGINS` em `deploy/k8s/backend-config/configmap.yaml` (hoje `https://streaks.taila5e12c.ts.net`). Se o nome da tailnet ou o domínio mudar, troque ali também; senão todo login e toda gravação respondem 403 com "Pedido recusado por segurança".
+
 Na primeira publicação com sessões (migração `V5`), cada aparelho precisa entrar de novo uma vez: os tokens antigos não têm sessão e passam a dar 401. Um rollback para a versão anterior continua funcionando (ela ignora as tabelas novas).
 
 ## Rollback

@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   "habit.times.checklist": "No checklist, o horário fica em cada etapa.",
   "time.duration.range": "A duração vai de 1 minuto a 24 horas.",
   "request.timeFormat": "Horário inválido.",
+  "request.crossOrigin": "Pedido recusado por segurança. Recarregue a página e tente de novo.",
   "goal.target.positive": "A meta precisa ser maior que zero.",
   "goal.target.negative": "A meta não pode ser negativa.",
   "goal.increment.positive": "Cada toque precisa somar mais que zero.",

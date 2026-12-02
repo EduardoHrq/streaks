@@ -39,6 +39,7 @@ npm run e2e                                   # ponta a ponta com Playwright
 - Todo campo de texto que entra na API tem tamanho e formato validados no `domain`, mesmo que o front só ofereça opções (ex.: cor e ícone).
 - No front, pedaço de caminho da API vindo de variável passa por `encodeURIComponent` (ver `habitPath` em `src/api/queries.ts`).
 - Token só autentica com a sessão aberta (`ActiveSessionAugmentor`); sessão encerrada vira anônimo, nunca erro, para entrar e sair seguirem funcionando com o cookie velho. Login conta falhas por e-mail no banco (não na memória: há várias réplicas).
+- CSRF: pedido que muda algo (POST, PUT, PATCH, DELETE) em `/api` só passa com `Origin` da lista `streaks.allowed-origins` (`CrossOriginFilter`). Endereço novo do app (outra porta no dev, outro domínio) entra nessa lista; em produção é `STREAKS_ALLOWED_ORIGINS` no ConfigMap `backend-config`, e sem ela o app não sobe. Nunca liberar CORS com cookie.
 - Cabeçalho de segurança do site novo ou mudado vai em `security-headers.conf` (ConfigMap do frontend), e todo `location` com `add_header` inclui esse arquivo.
 - `/q/openapi` e Swagger UI só no dev; o contrato sai do arquivo do build. A chave JWT de `dev-keys/` derruba o app em produção (`DevKeyGuard`).
 - O front não calcula estado, sequência nem meta: a API devolve pronto. Nada de atualização otimista: o toque mostra "enviando" e depois o que a API respondeu.

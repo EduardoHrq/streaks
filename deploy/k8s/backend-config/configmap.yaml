@@ -17,3 +17,6 @@ data:
   # Caminhos dentro do container onde o Secret streaks-jwt é montado (volume "jwt-keys").
   JWT_PRIVATE_KEY_LOCATION: /keys/privateKey.pem
   JWT_PUBLIC_KEY_LOCATION: /keys/publicKey.pem
+  # CSRF: pedido que muda algo (POST, PUT, PATCH, DELETE) só vale vindo deste endereço (o mesmo host do
+  # ingress.yaml, com https porque o navegador vê o Tailscale). Sem esta variável o backend não sobe.
+  STREAKS_ALLOWED_ORIGINS: https://streaks.taila5e12c.ts.net

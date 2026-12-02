@@ -53,6 +53,7 @@ object ErrorCode {
     const val REQUEST_DATE_FORMAT = "request.dateFormat"
     const val REQUEST_TIME_FORMAT = "request.timeFormat"
     const val REQUEST_MALFORMED = "request.malformed"
+    const val REQUEST_CROSS_ORIGIN = "request.crossOrigin"
 
     const val NOT_FOUND = "notFound"
     const val AUTH_INVALID_CREDENTIALS = "auth.invalidCredentials"
