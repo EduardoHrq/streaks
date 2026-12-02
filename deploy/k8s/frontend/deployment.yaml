@@ -38,6 +38,10 @@ spec:
               mountPath: /etc/nginx/conf.d/default.conf   # substitui a config padrão da imagem
               subPath: default.conf   # monta só este arquivo, sem esconder o resto de conf.d/
               readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/snippets/security-headers.conf   # incluído por cada location do default.conf
+              subPath: security-headers.conf
+              readOnly: true
           # preStop: dá tempo de o Service tirar o pod da lista de endpoints antes do SIGTERM.
           lifecycle:
             preStop:

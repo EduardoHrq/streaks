@@ -37,6 +37,20 @@ test("sair chama logout e vai para o login", async () => {
   expect(loggedOut).toBe(true);
 });
 
+test("sair de todos os aparelhos encerra as sessões, limpa os dados e vai para o login", async () => {
+  let ended = false;
+  server.use(
+    // Depois de encerradas as sessões, a API não reconhece mais o cookie.
+    http.get("/api/me", () => (ended ? HttpResponse.json({ error: "unauthorized", code: "auth.invalidCredentials", message: "x" }, { status: 401 }) : HttpResponse.json(me))),
+    http.delete("/api/me/sessions", () => { ended = true; return new HttpResponse(null, { status: 204 }); }),
+  );
+  const { client } = renderWithClient(<SettingsScreen />);
+  await userEvent.click(await screen.findByRole("button", { name: "Sair de todos os aparelhos" }));
+  await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login"));
+  expect(ended).toBe(true);
+  expect(client.getQueryData(["me"])).toBeUndefined();
+});
+
 test("chave Mostrar nomes na navegação grava a preferência", async () => {
   localStorage.removeItem("streaks.navLabels");
   server.use(http.get("/api/me", () => HttpResponse.json(me)));

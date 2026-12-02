@@ -68,6 +68,8 @@ kpoco -n streaks get pods
 
 Devem aparecer `postgres-0`, os `backend-*` e os `frontend-*` em `1/1 Running`. O app fica em `https://streaks.<tailnet>`.
 
+Na primeira publicação com sessões (migração `V5`), cada aparelho precisa entrar de novo uma vez: os tokens antigos não têm sessão e passam a dar 401. Um rollback para a versão anterior continua funcionando (ela ignora as tabelas novas).
+
 ## Rollback
 
 Volta o backend para a revisão anterior:

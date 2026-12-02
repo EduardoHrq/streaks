@@ -1,10 +1,14 @@
 package app.streaks.application.user
 
 import app.streaks.application.fakes.FixedTokenIssuer
+import app.streaks.application.fakes.InMemoryLoginFailures
+import app.streaks.application.fakes.InMemorySessionStore
 import app.streaks.application.fakes.InMemoryUserRepository
+import app.streaks.application.fakes.MutableClock
 import app.streaks.application.fakes.PlainPasswordHasher
 import app.streaks.domain.shared.DomainError
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +19,8 @@ class UserUseCasesTest {
     private val users = InMemoryUserRepository()
     private val hasher = PlainPasswordHasher()
     private val ensure = EnsureInitialUser(users, hasher)
-    private val login = Login(users, hasher, FixedTokenIssuer())
+    private val login = Login(users, hasher, FixedTokenIssuer(), InMemorySessionStore(), InMemoryLoginFailures(),
+        MutableClock(Instant.parse("2026-12-02T12:00:00Z")))
     private val getMe = GetMe(users)
     private val settings = UpdateSettings(users)
 
@@ -48,7 +53,7 @@ class UserUseCasesTest {
     @Test
     fun `login devolve token e falhas sao indistinguiveis`() {
         val u = seeded()
-        assertEquals("token-${u.id.value}", login("DEV@streaks.local", "uma-senha-longa"))
+        assertTrue(login("DEV@streaks.local", "uma-senha-longa").startsWith("token-${u.id.value}-"))
         assertFailsWith<DomainError.Unauthorized> { login("dev@streaks.local", "errada-errada") }
         assertFailsWith<DomainError.Unauthorized> { login("ninguem@streaks.local", "uma-senha-longa") }
     }

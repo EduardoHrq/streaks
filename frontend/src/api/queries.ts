@@ -198,15 +198,28 @@ export const useLogin = () =>
     mutationFn: (v: { email: string; password: string }) => api<void>("/auth/login", { method: "POST", body: json(v) }),
   });
 
+/** Apaga o que este aparelho guardou da conta: o cache das consultas e o Hoje guardado para uso sem rede. */
+function forgetLocalData(client: QueryClient) {
+  client.clear();
+  // O último Hoje guardado para uso sem rede é dado pessoal: sai junto com a sessão
+  // (o nome atual do public/sw.js e o antigo, caso o service worker ainda não tenha trocado).
+  if (typeof caches !== "undefined") for (const name of ["streaks-today-v2", "streaks-today"]) void caches.delete(name);
+}
+
+/** Sai deste aparelho: a API encerra a sessão dele; os outros aparelhos continuam entrados. */
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
-    onSettled: () => {
-      client.clear();
-      // O último Hoje guardado para uso sem rede é dado pessoal: sai junto com a sessão
-      // (o nome atual do public/sw.js e o antigo, caso o service worker ainda não tenha trocado).
-      if (typeof caches !== "undefined") for (const name of ["streaks-today-v2", "streaks-today"]) void caches.delete(name);
-    },
+    onSettled: () => forgetLocalData(client),
+  });
+}
+
+/** Encerra todas as sessões da conta, inclusive esta. Só limpa e sai se a API confirmar. */
+export function useLogoutEverywhere() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/me/sessions", { method: "DELETE" }),
+    onSuccess: () => forgetLocalData(client),
   });
 }

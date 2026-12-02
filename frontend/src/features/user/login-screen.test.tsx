@@ -20,6 +20,18 @@ test('login com 401 mostra "E-mail ou senha incorretos"', async () => {
   expect(nav.replace).not.toHaveBeenCalled();
 });
 
+test("login bloqueado (429) pede para esperar, sem dizer que a senha está errada", async () => {
+  server.use(
+    http.post("/api/auth/login", () =>
+      HttpResponse.json({ error: "too_many_attempts", code: "auth.tooManyAttempts", message: "x" }, { status: 429, headers: { "Retry-After": "900" } }),
+    ),
+  );
+  renderWithClient(<LoginScreen />);
+  await fill();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas erradas. Espere 15 minutos e tente de novo.");
+  expect(nav.replace).not.toHaveBeenCalled();
+});
+
 test("login ok navega para Hoje", async () => {
   let body: unknown;
   server.use(

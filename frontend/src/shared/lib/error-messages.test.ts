@@ -13,6 +13,7 @@ test.each([
   ["request.timeFormat", "Horário inválido."],
   ["habit.color.format", "Escolha uma das cores da lista."],
   ["habit.icon.format", "Escolha um dos ícones da lista."],
+  ["auth.tooManyAttempts", "Muitas tentativas erradas. Espere 15 minutos e tente de novo."],
 ])("código novo %s tem texto próprio", (code, text) => {
   expect(messageFor(code)).toBe(text);
   expect(messageFor(code)).not.toBe(GENERIC_ERROR);

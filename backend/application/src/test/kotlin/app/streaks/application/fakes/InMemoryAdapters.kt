@@ -5,16 +5,25 @@ import app.streaks.application.entry.IdempotencyStore
 import app.streaks.application.habit.HabitRepository
 import app.streaks.application.habit.user
 import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.LoginFailures
+import app.streaks.application.user.SessionStore
 import app.streaks.application.user.TokenIssuer
 import app.streaks.application.user.UserRepository
 import app.streaks.domain.entry.Entry
 import app.streaks.domain.habit.Habit
 import app.streaks.domain.shared.DomainError
 import app.streaks.domain.shared.HabitId
+import app.streaks.domain.shared.SessionId
 import app.streaks.domain.shared.UserId
 import app.streaks.domain.user.User
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
 
 class InMemoryHabitRepository : HabitRepository {
     val items = linkedMapOf<HabitId, Habit>()
@@ -87,5 +96,42 @@ class PlainPasswordHasher : PasswordHasher {
 }
 
 class FixedTokenIssuer : TokenIssuer {
-    override fun issue(user: UserId) = "token-${user.value}"
+    override fun issue(user: UserId, session: SessionId) = "token-${user.value}-${session.value}"
+}
+
+/** Conta as comparações de senha: o login tem de comparar mesmo quando o e-mail não existe. */
+class CountingPasswordHasher(private val inner: PasswordHasher = PlainPasswordHasher()) : PasswordHasher by inner {
+    var matches = 0
+    override fun matches(raw: String, hash: String) = inner.matches(raw, hash).also { matches++ }
+}
+
+class InMemorySessionStore : SessionStore {
+    private data class Row(val user: UserId, var expiresAt: Instant)
+    private val rows = mutableMapOf<SessionId, Row>()
+
+    override fun create(user: UserId, expiresAt: Instant) = SessionId(UUID.randomUUID()).also { rows[it] = Row(user, expiresAt) }
+    override fun isActive(user: UserId, session: SessionId, now: Instant) = rows[session]?.let { it.user == user && it.expiresAt > now } == true
+    override fun extend(user: UserId, session: SessionId, now: Instant, expiresAt: Instant): Boolean {
+        if (!isActive(user, session, now)) return false
+        rows.getValue(session).expiresAt = expiresAt
+        return true
+    }
+    override fun revoke(user: UserId, session: SessionId) { if (rows[session]?.user == user) rows.remove(session) }
+    override fun revokeAll(user: UserId) { rows.values.removeIf { it.user == user } }
+    fun expiresAt(session: SessionId) = rows[session]?.expiresAt
+}
+
+class InMemoryLoginFailures : LoginFailures {
+    private val rows = mutableListOf<Pair<String, Instant>>()
+    override fun countSince(email: String, since: Instant) = rows.count { it.first == email && it.second > since }
+    override fun record(email: String, at: Instant) { rows += email to at }
+    override fun clear(email: String) { rows.removeIf { it.first == email } }
+}
+
+/** Relógio que o teste adianta. */
+class MutableClock(var now: Instant) : Clock() {
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+    override fun withZone(zone: ZoneId?): Clock = this
+    override fun instant(): Instant = now
+    fun advance(d: Duration) { now = now.plus(d) }
 }

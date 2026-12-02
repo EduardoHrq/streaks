@@ -28,6 +28,12 @@ fun loginCookie(email: String): String =
     given().contentType(ContentType.JSON).body("""{"email":"$email","password":"$PASSWORD"}""")
         .post("/api/auth/login").then().statusCode(204).extract().cookie("streaks_token")
 
+/** O id da sessão (claim `sid`) gravado no token do cookie. */
+fun sessionOf(cookie: String): String {
+    val payload = String(java.util.Base64.getUrlDecoder().decode(cookie.split(".")[1]))
+    return Regex("\"sid\"\\s*:\\s*\"([^\"]+)\"").find(payload)!!.groupValues[1]
+}
+
 fun asUser(cookie: String): RequestSpecification = given().cookie("streaks_token", cookie).contentType(ContentType.JSON)
 
 const val WATER = """{"name":"Água","icon":"drop","color":"#3b82f6","category":"saúde","kind":"QUANTITATIVE",

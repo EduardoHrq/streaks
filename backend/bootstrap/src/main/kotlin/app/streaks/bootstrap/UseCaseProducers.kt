@@ -14,10 +14,16 @@ import app.streaks.application.habit.UpdateHabit
 import app.streaks.application.today.GetHabitHistory
 import app.streaks.application.today.GetHabitStats
 import app.streaks.application.today.GetToday
+import app.streaks.application.user.CheckSession
 import app.streaks.application.user.EnsureInitialUser
 import app.streaks.application.user.GetMe
 import app.streaks.application.user.Login
+import app.streaks.application.user.LoginFailures
+import app.streaks.application.user.Logout
+import app.streaks.application.user.LogoutEverywhere
 import app.streaks.application.user.PasswordHasher
+import app.streaks.application.user.RenewSession
+import app.streaks.application.user.SessionStore
 import app.streaks.application.user.TokenIssuer
 import app.streaks.application.user.UpdateSettings
 import app.streaks.application.user.UserRepository
@@ -43,7 +49,12 @@ class UseCaseProducers {
     @Produces @Singleton fun getHabitHistory(h: HabitRepository, e: EntryRepository, c: Clock) = GetHabitHistory(h, e, c)
     @Produces @Singleton fun getHabitStats(h: HabitRepository, e: EntryRepository, c: Clock) = GetHabitStats(h, e, c)
 
-    @Produces @Singleton fun login(u: UserRepository, p: PasswordHasher, t: TokenIssuer) = Login(u, p, t)
+    @Produces @Singleton fun login(u: UserRepository, p: PasswordHasher, t: TokenIssuer, s: SessionStore, f: LoginFailures, c: Clock) =
+        Login(u, p, t, s, f, c)
+    @Produces @Singleton fun checkSession(s: SessionStore, c: Clock) = CheckSession(s, c)
+    @Produces @Singleton fun renewSession(s: SessionStore, t: TokenIssuer, c: Clock) = RenewSession(s, t, c)
+    @Produces @Singleton fun logout(s: SessionStore) = Logout(s)
+    @Produces @Singleton fun logoutEverywhere(s: SessionStore) = LogoutEverywhere(s)
     @Produces @Singleton fun getMe(u: UserRepository) = GetMe(u)
     @Produces @Singleton fun updateSettings(u: UserRepository) = UpdateSettings(u)
     @Produces @Singleton fun ensureInitialUser(u: UserRepository, p: PasswordHasher) = EnsureInitialUser(u, p)

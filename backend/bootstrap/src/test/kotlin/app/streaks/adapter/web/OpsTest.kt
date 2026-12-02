@@ -53,4 +53,17 @@ class OpsTest {
             assertEquals(404, given().get(path).statusCode, path)
         }
     }
+
+    /** A API devolve só JSON pessoal: nada de cache, nada de interpretar como outra coisa, nada de iframe. */
+    @Test
+    fun `respostas da api tem cabecalhos de seguranca e nao ficam em cache`() {
+        val cookie = loginCookie(newUser(users, hasher))
+        listOf(asUser(cookie).get("/api/me"), given().get("/api/today")).forEach { response ->
+            response.then()
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Cache-Control", "no-store")
+                .header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+                .header("Referrer-Policy", "no-referrer")
+        }
+    }
 }

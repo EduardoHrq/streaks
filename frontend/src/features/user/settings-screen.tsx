@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
-import { useLogout, useMe, useUpdateSettings } from "@/api/queries";
+import { useLogout, useLogoutEverywhere, useMe, useUpdateSettings } from "@/api/queries";
 import type { WeekStart } from "@/api/types";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -49,6 +49,7 @@ export function SettingsScreen() {
   const me = useMe();
   const update = useUpdateSettings();
   const logout = useLogout();
+  const logoutEverywhere = useLogoutEverywhere();
   const { theme, setTheme } = useTheme();
   const [showNavLabels, setShowNavLabels] = useNavLabels();
 
@@ -92,6 +93,19 @@ export function SettingsScreen() {
         <Button variant="outline" className="h-11 rounded-xl" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/login") })}>
           Sair
         </Button>
+        <Button
+          variant="ghost"
+          className="h-11 rounded-xl text-destructive"
+          disabled={logoutEverywhere.isPending}
+          onClick={() => logoutEverywhere.mutate(undefined, { onSuccess: () => router.replace("/login") })}
+        >
+          Sair de todos os aparelhos
+        </Button>
+        {logoutEverywhere.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Não foi possível sair dos outros aparelhos. Tente de novo.
+          </p>
+        )}
       </div>
     </main>
   );

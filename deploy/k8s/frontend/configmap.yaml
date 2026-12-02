@@ -28,13 +28,16 @@ data:
         location / {
             try_files $uri $uri.html $uri/ =404;
             add_header Cache-Control "no-cache";
+            include /etc/nginx/snippets/security-headers.conf;
         }
 
         # O service worker precisa ser sempre revalidado: se ficar em cache, o navegador
         # demora a perceber uma versão nova do app. no-cache = "guarde, mas pergunte antes de usar".
-        # (add_header dentro de um location SUBSTITUI os herdados, por isso cada um declara o seu.)
+        # (add_header dentro de um location SUBSTITUI os herdados, por isso cada um declara o seu
+        # e inclui os cabeçalhos de segurança: um location sem o include sairia sem eles.)
         location = /sw.js {
             add_header Cache-Control "no-cache";
+            include /etc/nginx/snippets/security-headers.conf;
         }
 
         # Páginas HTML também revalidam: apontam para os arquivos em /_next/static/ da build
@@ -42,6 +45,7 @@ data:
         # Vale para quem pede o .html direto (/habitos.html).
         location ~ \.html$ {
             add_header Cache-Control "no-cache";
+            include /etc/nginx/snippets/security-headers.conf;
         }
 
         # Os arquivos de /_next/static/ têm hash no nome (mudou o conteúdo = mudou o nome),
@@ -49,11 +53,30 @@ data:
         # de regex do .html acima concorra com este prefixo.
         location ^~ /_next/static/ {
             add_header Cache-Control "public, max-age=31536000, immutable";
+            include /etc/nginx/snippets/security-headers.conf;
         }
 
         error_page 404 /404.html;
         location = /404.html {
             internal;                     # só aparece como resposta de erro, não por acesso direto
             add_header Cache-Control "no-cache";
+            include /etc/nginx/snippets/security-headers.conf;
         }
     }
+
+  # Cabeçalhos de segurança de toda resposta do site (montado em /etc/nginx/snippets/, ver deployment.yaml).
+  # "always": vale também para 404 e outros erros.
+  #
+  # CSP: só carrega o que vem deste mesmo endereço. 'unsafe-inline' em script-src é uma troca consciente:
+  # o export estático do Next põe scripts inline (tema e dados da página) que mudam a cada build, e a config
+  # do nginx é fixa, então não dá para listar hashes nem usar nonce. Mesmo assim ficam barrados scripts de
+  # outro domínio, iframes, <object>, troca de <base> e envio de formulário para fora.
+  security-headers.conf: |
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    # O HTTPS termina no Tailscale; o navegador só aceita este cabeçalho porque a página chega a ele por HTTPS.
+    add_header Strict-Transport-Security "max-age=31536000" always;

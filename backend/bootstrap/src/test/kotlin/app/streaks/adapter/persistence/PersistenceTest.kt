@@ -4,6 +4,8 @@ import app.streaks.adapter.web.newUser
 import app.streaks.application.entry.EntryRepository
 import app.streaks.application.entry.IdempotencyStore
 import app.streaks.application.habit.HabitRepository
+import app.streaks.application.user.LoginFailures
+import app.streaks.application.user.SessionStore
 import app.streaks.application.user.UserRepository
 import app.streaks.domain.entry.Entry
 import app.streaks.domain.habit.Checklist
@@ -24,6 +26,8 @@ import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.math.BigDecimal
 import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -45,6 +49,8 @@ class PersistenceTest {
     @Inject lateinit var entries: EntryRepository
     @Inject lateinit var idempotency: IdempotencyStore
     @Inject lateinit var dataSource: DataSource
+    @Inject lateinit var sessions: SessionStore
+    @Inject lateinit var loginFailures: LoginFailures
 
     private fun d(iso: String) = LocalDate.parse(iso)
 
@@ -280,5 +286,51 @@ class PersistenceTest {
         assertEquals(listOf(d("2026-11-10"), d("2026-11-19")), entries.listForHabits(user.id, listOf(h.id), d("2026-11-05"))[h.id]!!.map { it.day })
         assertEquals(mapOf(h.id to d("2026-11-01")), entries.firstDays(user.id, listOf(h.id)))
         assertTrue(entries.firstDays(newUser().id, listOf(h.id)).isEmpty())
+    }
+
+    @Test
+    fun `sessao vale so para o dono e ate vencer`() {
+        val me = newUser()
+        val other = newUser()
+        val now = Instant.now()
+        val session = sessions.create(me.id, now.plusSeconds(3600))
+        assertTrue(sessions.isActive(me.id, session, now))
+        assertEquals(false, sessions.isActive(other.id, session, now))
+        assertEquals(false, sessions.isActive(me.id, session, now.plusSeconds(3600)))
+        assertEquals(false, sessions.extend(other.id, session, now, now.plusSeconds(7200)))
+        assertTrue(sessions.extend(me.id, session, now, now.plusSeconds(7200)))
+        assertTrue(sessions.isActive(me.id, session, now.plusSeconds(5000)))
+    }
+
+    @Test
+    fun `encerrar sessao respeita o dono e sair de todos encerra so as do usuario`() {
+        val me = newUser()
+        val other = newUser()
+        val now = Instant.now()
+        val a = sessions.create(me.id, now.plusSeconds(3600))
+        val b = sessions.create(me.id, now.plusSeconds(3600))
+        val theirs = sessions.create(other.id, now.plusSeconds(3600))
+        sessions.revoke(other.id, a)
+        assertTrue(sessions.isActive(me.id, a, now))
+        sessions.revoke(me.id, a)
+        assertEquals(false, sessions.isActive(me.id, a, now))
+        assertTrue(sessions.isActive(me.id, b, now))
+        sessions.revokeAll(me.id)
+        assertEquals(false, sessions.isActive(me.id, b, now))
+        assertTrue(sessions.isActive(other.id, theirs, now))
+    }
+
+    @Test
+    fun `falhas de login contam por e-mail dentro da janela e somem ao limpar`() {
+        val email = "falha-${UUID.randomUUID()}@streaks.local"
+        val now = Instant.now()
+        loginFailures.record(email, now.minus(Duration.ofMinutes(20)))
+        loginFailures.record(email, now.minusSeconds(60))
+        loginFailures.record(email, now)
+        loginFailures.record("outro-$email", now)
+        assertEquals(2, loginFailures.countSince(email, now.minus(Duration.ofMinutes(15))))
+        loginFailures.clear(email)
+        assertEquals(0, loginFailures.countSince(email, now.minus(Duration.ofMinutes(15))))
+        assertEquals(1, loginFailures.countSince("outro-$email", now.minus(Duration.ofMinutes(15))))
     }
 }

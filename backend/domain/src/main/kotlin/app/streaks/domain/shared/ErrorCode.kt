@@ -56,4 +56,5 @@ object ErrorCode {
 
     const val NOT_FOUND = "notFound"
     const val AUTH_INVALID_CREDENTIALS = "auth.invalidCredentials"
+    const val AUTH_TOO_MANY_ATTEMPTS = "auth.tooManyAttempts"
 }

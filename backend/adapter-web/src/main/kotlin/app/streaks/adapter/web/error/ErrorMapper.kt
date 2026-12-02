@@ -19,6 +19,8 @@ class ErrorMapper {
         is DomainError.Conflict -> error(409, "conflict", ErrorCode.HABIT_VERSION_CONFLICT, e.reason)
         is DomainError.FutureDate -> error(422, "future_date", ErrorCode.ENTRY_FUTURE_DATE, e.message!!, "date")
         DomainError.Unauthorized -> error(401, "unauthorized", ErrorCode.AUTH_INVALID_CREDENTIALS, "invalid credentials")
+        is DomainError.TooManyAttempts -> Response.fromResponse(error(429, "too_many_attempts", ErrorCode.AUTH_TOO_MANY_ATTEMPTS, "too many attempts"))
+            .header("Retry-After", e.retryAfterSeconds).build()
     }
 
     /** Só erros de LEITURA do corpo viram 422; falha ao serializar a resposta é erro do servidor (500). */

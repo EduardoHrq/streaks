@@ -1,20 +1,24 @@
 package app.streaks.adapter.web.security
 
-import app.streaks.adapter.web.user.AuthResource
+import app.streaks.application.user.SessionPolicy
 import app.streaks.application.user.TokenIssuer
+import app.streaks.domain.shared.SessionId
 import app.streaks.domain.shared.UserId
 import io.smallrye.jwt.build.Jwt
 import jakarta.enterprise.context.ApplicationScoped
-import java.time.Duration
 
 @ApplicationScoped
 class JwtTokenIssuer : TokenIssuer {
-    override fun issue(user: UserId): String = Jwt.issuer(ISSUER)
+    override fun issue(user: UserId, session: SessionId): String = Jwt.issuer(ISSUER)
         .subject(user.value.toString())
-        .expiresIn(Duration.ofSeconds(AuthResource.MAX_AGE.toLong()))
+        .claim(SESSION_CLAIM, session.value.toString())
+        .expiresIn(SessionPolicy.TTL)
         .sign()
 
     companion object {
         const val ISSUER = "streaks"
+
+        /** O id da sessão (linha em `sessions`) a que o token pertence. */
+        const val SESSION_CLAIM = "sid"
     }
 }

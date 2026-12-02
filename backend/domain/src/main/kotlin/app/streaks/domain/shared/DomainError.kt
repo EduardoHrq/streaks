@@ -7,6 +7,7 @@ sealed class DomainError(message: String) : RuntimeException(message) {
     class NotFound(val what: String) : DomainError("$what not found")
     class Conflict(val reason: String) : DomainError(reason)
     class FutureDate(val date: LocalDate) : DomainError("$date is in the future")
+    class TooManyAttempts(val retryAfterSeconds: Long) : DomainError("too many attempts, retry in ${retryAfterSeconds}s")
     data object Unauthorized : DomainError("unauthorized") {
         private fun readResolve(): Any = Unauthorized
     }
